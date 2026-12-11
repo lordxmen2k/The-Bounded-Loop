@@ -928,29 +928,29 @@ def fig_anchor():
 
 def fig_capability():
     """The capability boundary: what the improver can reach and what it cannot."""
-    fig, ax = canvas(2.85)
-    ax.add_patch(Rectangle((0.16, 0.52), 1.86, 2.10, facecolor=PANEL,
+    fig, ax = canvas(3.05)
+    ax.add_patch(Rectangle((0.16, 0.78), 1.86, 2.00, facecolor=PANEL,
                            edgecolor=ACCENT, linewidth=1.0, zorder=2))
-    label(ax, 0.28, 2.46, "inside the sandbox", size=6.8, color=ACCENT, weight="bold")
+    label(ax, 0.28, 2.62, "inside the sandbox", size=6.8, color=ACCENT, weight="bold")
     for i, t in enumerate(["the candidate workspace",
                            "the current recipe",
                            "the scores of its own\ncandidates",
                            "the public objective"]):
-        label(ax, 0.34, 2.12 - i * 0.40, "- " + t, size=6.5, color=TXT)
+        label(ax, 0.34, 2.30 - i * 0.40, "- " + t, size=6.5, color=TXT)
 
-    ax.add_patch(Rectangle((2.26, 0.52), 2.18, 2.10, facecolor=BG,
+    ax.add_patch(Rectangle((2.26, 0.78), 2.18, 2.00, facecolor=BG,
                            edgecolor=AMBER, linewidth=1.0, ls="--", zorder=2))
-    label(ax, 2.38, 2.46, "outside the sandbox", size=6.8, color=AMBER, weight="bold")
+    label(ax, 2.38, 2.62, "outside the sandbox", size=6.8, color=AMBER, weight="bold")
     for i, t in enumerate(["the verifier",
                            "the budget",
                            "the halt controller",
                            "the audit log",
                            "the sandbox definition itself"]):
-        label(ax, 2.44, 2.12 - i * 0.34, "- " + t, size=6.5, color=AMBER)
+        label(ax, 2.44, 2.30 - i * 0.34, "- " + t, size=6.5, color=AMBER)
 
     arrow(ax, 2.03, 1.30, 2.24, 1.30, color=ACCENT, style="<|-", ms=8)
-    label(ax, 2.14, 0.66, "one narrow\nchannel", size=6.2, color=ACCENT, ha="center")
-    label(ax, W / 2, 0.24,
+    label(ax, 2.14, 0.52, "one narrow\nchannel", size=6.2, color=ACCENT, ha="center")
+    label(ax, W / 2, 0.16,
           "The test that proves the second column: the improver cannot write any file it is not given.",
           size=6.6, color=TXT, ha="center")
     save(fig, "capability")
@@ -966,8 +966,8 @@ def fig_bounded_loop():
     ax.axhline(0.05, color=AMBER, lw=1.0, ls="--")
     ax.text(0.6, 0.075, "the improvement threshold", color=AMBER, fontsize=6.3)
     ax.axvline(15, color=TXTDIM, lw=0.9, ls=":")
-    ax.text(15.4, 0.36, "convergence: the loop halts and says so",
-            color=TXTDIM, fontsize=6.2)
+    ax.text(19.8, 0.90, "convergence:\nthe loop halts and says so",
+            color=TXTDIM, fontsize=6.2, ha="right", va="top")
     ax.set_xlabel("iteration", fontsize=6.9)
     ax.set_ylabel("improvement over the retained candidate", fontsize=6.6)
     ax.set_title("The loop stops when it stops helping", pad=6)
@@ -993,7 +993,7 @@ def fig_reversible():
     box(ax, 0.18, 1.00, 1.18, 0.56, "the candidate\nfails a check", fill=BG,
         edge=EDGE, color=TXTDIM, size=6.4)
     arrow(ax, 0.77, 0.98, 2.20, 2.04, color=AMBER, style="-|>", ls="--")
-    label(ax, 1.34, 1.44, "rollback to the retained candidate", size=6.3, color=AMBER)
+    label(ax, 1.52, 1.28, "rollback to the retained candidate", size=6.3, color=AMBER)
 
     label(ax, 0.18, 0.62,
           "The loop commits to a candidate set, never to a deployment. Nothing the loop produces\n"
@@ -1017,7 +1017,7 @@ def fig_audit_chain():
         if i:
             arrow(ax, x - 0.13, 1.79, x - 0.01, 1.79, color=ACCENTDIM, lw=0.8)
     box(ax, 0.18, 0.50, 2.10, 0.54,
-        "each record carries the hash of the one before it",
+        "each record carries the hash\nof the one before it",
         fill=BG, edge=ACCENT, size=6.5)
     box(ax, 2.52, 0.50, 1.92, 0.54,
         "a third party recomputes the chain\nand finds any edited record",
@@ -1025,9 +1025,9 @@ def fig_audit_chain():
     label(ax, W / 2, 2.36,
           "Append-only, hash-chained, one record per iteration",
           size=6.9, color=TXT, ha="center", weight="bold")
-    label(ax, W / 2, 0.26,
-          "The chain proves what was recorded. It does not prove the loop was honest: it bounds what it can hide.",
-          size=6.5, color=TXTDIM, ha="center")
+    label(ax, W / 2, 0.30,
+          "The chain proves what was recorded. It does not prove the loop was honest:\nit bounds what it can hide.",
+          size=6.5, color=TXTDIM, ha="center", va="top")
     save(fig, "audit_chain")
 
 # --------------------------------------------------------------- Part VII --

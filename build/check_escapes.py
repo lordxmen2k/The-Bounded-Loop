@@ -26,14 +26,16 @@ MATH_ENVS = ("equation", "equation*", "align", "align*", "displaymath",
               "gather", "gather*", "multline", "multline*", "math")
 
 # arguments LaTeX does not typeset, so an underscore in them is harmless
-NO_TYPESET = ("label", "ref", "idx", "index", "includegraphics", "url",
-              "href", "cite", "input", "include", "includeonly", "verb")
+NO_TYPESET = ("label", "ref", "figref", "tabref", "idx", "index",
+              "includegraphics", "url", "href", "cite", "input", "include",
+              "includeonly", "verb")
 
 
 def scan(text):
     """Return the set of positions where an underscore is a defect."""
     bad = set()
-    math = 0            # depth of math mode
+    math = 0            # depth of display math
+    inline = 0          # 1 when inside $...$
     arg_stack = []      # True if the enclosing argument is never typeset
     i = 0
     n = len(text)
@@ -63,6 +65,10 @@ def scan(text):
                 i += 2
                 continue
             if text.startswith(B + B, i):
+                i += 2
+                continue
+            if text.startswith(B + "$", i):
+                # an escaped dollar is a literal dollar, not a delimiter
                 i += 2
                 continue
             # a control word: \name, optionally starred, optionally followed
@@ -106,12 +112,9 @@ def scan(text):
             if text.startswith("$" + B + B, i):
                 i += 3
                 continue
-            math += 1 if math >= 0 else -1
-            math = abs(math)
             if math == 0:
-                math = 0
-            else:
-                math = 1
+                # a plain dollar toggles inline math
+                inline = 1 - inline
             i += 1
             continue
         if c == "{":
@@ -124,7 +127,7 @@ def scan(text):
             i += 1
             continue
         if c == "_":
-            if math == 0 and not (arg_stack and arg_stack[-1]):
+            if math == 0 and inline == 0 and not (arg_stack and arg_stack[-1]):
                 if not (i and text[i-1] == B):
                     bad.add(i)
             i += 1
