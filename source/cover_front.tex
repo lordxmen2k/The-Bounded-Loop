@@ -2,8 +2,13 @@
 %  Front cover — The Bounded Loop
 %  Typeset standalone at the 6 x 9 in trim, full bleed.
 %  Vertical positions are measured in inches from the foot of the page.
-%  The plate beneath is a screen-print: rays converging on one bound seal
-%  over a lattice of nodes.
+%
+%  The plate under the type is a generated image, not a drawing: one
+%  luminous line closed into a circle, and the loop stopped dead by a
+%  hard bar that cuts in from the right. The ring stands between two
+%  empty fields. The title sits in the field above the ring and the
+%  credits in the field below it, so no lettering falls on the artwork
+%  and the loop is the only thing on the cover that is not type.
 % =====================================================================
 \documentclass{article}
 \usepackage[paperwidth=6in,paperheight=9in,margin=0pt]{geometry}
@@ -42,7 +47,17 @@
 \begin{tikzpicture}[remember picture,overlay]
   % ---- the plate, full bleed ---------------------------------------------
   \node[anchor=south west,inner sep=0] at (current page.south west)
-    {\includegraphics[width=\paperwidth,height=\paperheight]{../figures/cover_front_art.png}};
+    {\includegraphics[width=\paperwidth,height=\paperheight]{../figures/cover_front_art.jpg}};
+
+  % ---- the legibility scrim ----------------------------------------------
+  %  One gradient over the lower field: opaque at the foot and gone by
+  %  the time it reaches the ring, so the grain under the imprint cannot
+  %  pick out the small type. The ring itself is left alone.
+  \foreach \i in {0,...,35} {
+    \fill[ground, fill opacity={0.50*(1-\i/36)}]
+      ([yshift={\i*0.047222in}]current page.south west)
+      rectangle ([yshift={(\i+1)*0.047222in}]current page.south west);
+  }
 
   % ---- the eyebrow ---------------------------------------------------------
   \node[anchor=south west,inner sep=0,text=accent,text width=4.6in,align=left] at ([xshift=0.62in,yshift=8.62in]current page.south west)
@@ -59,20 +74,24 @@
   % ---- the promise ----------------------------------------------------------
   \node[anchor=south west,inner sep=0,text=ink,text width=3.25in,align=left] at ([xshift=0.62in,yshift=7.30in]current page.south west)
     {\fontsize{11.4}{14.4}\selectfont\sffamily
-     A self-improvement loop that can be bounded, audited, and rolled back.};";
+     A self-improvement loop that can be bounded, audited, and rolled back.};
 
-  \node[anchor=south west,inner sep=0,text=inkdim,text width=3.15in,align=left] at ([xshift=0.62in,yshift=6.58in]current page.south west)
+
+  % ---- the caution ----------------------------------------------------------
+  %  Below the ring, in the field the plate leaves empty, where the
+  %  glow has already fallen away and the ground is flat.
+  \node[anchor=south west,inner sep=0,text=inkdim,text width=3.15in,align=left] at ([xshift=0.62in,yshift=1.80in]current page.south west)
     {\fontsize{9.2}{12.2}\selectfont\sffamily\itshape
      On what the loop must be unable to touch before it is safe to run.};
 
   % ---- credits -------------------------------------------------------------
-  \node[anchor=south west,inner sep=0,text=ink] at ([xshift=0.62in,yshift=3.30in]current page.south west)
+  \node[anchor=south west,inner sep=0,text=ink] at ([xshift=0.62in,yshift=1.44in]current page.south west)
     {\fontsize{12.4}{14.4}\selectfont\sffamily\bfseries GERALD ENRIQUE NELSON MC KENZIE};
 
-  \fill[accent] ([xshift=0.62in,yshift=3.08in]current page.south west)
-         rectangle ([xshift=1.20in,yshift=3.095in]current page.south west);
+  \fill[accent] ([xshift=0.62in,yshift=1.22in]current page.south west)
+         rectangle ([xshift=1.20in,yshift=1.235in]current page.south west);
 
-  \node[anchor=south west,inner sep=0,text=inkdim,text width=3.9in,align=left] at ([xshift=0.62in,yshift=2.68in]current page.south west)
+  \node[anchor=south west,inner sep=0,text=inkdim,text width=3.9in,align=left] at ([xshift=0.62in,yshift=0.55in]current page.south west)
     {\fontsize{8.4}{11.6}\selectfont\sffamily
      \bookImprint\\
      \bookEdition\\

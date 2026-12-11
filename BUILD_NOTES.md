@@ -8,8 +8,7 @@ Production detail lives here and not in the book.
 fonts -> ~/.fonts + fc-cache
 word count from the book's own .tex, control words stripped
 build/make_figures.py       every figure, computed
-build/make_cover_art.py     the cover plates
-build/make_covers.sh        the plates, with the typography set over them
+build/make_covers.sh        the cover plates, with the typography set over them
 xelatex x2 -> makeindex -> xelatex x2
 pdfinfo -> PAGES = TOTAL - 2 -> rewrite source/generated.tex -> xelatex x2
 ```
@@ -82,8 +81,7 @@ a chart is computed in the generator from the source values.
 | Script | What it does |
 |---|---|
 | `make_figures.py` | Every figure, computed. Writes `figures/fig_*.pdf`. |
-| `make_cover_art.py` | The two cover plates, at 300 DPI, with the legibility scrim baked in. |
-| `make_covers.sh` | The plates, with the cover typography set over them in LaTeX. |
+| `make_covers.sh` | The two covers. The plate is a generated image held in the repository at print resolution; the cover typography is set over it in LaTeX. The history of the plate is in `research/cover_draw.json`. |
 | `make_ledger.py` | The consolidated source ledger, from the per-domain ledgers. |
 | `add_index.py` | Inserts the `\idx{}` marks. Idempotent; it never hand-places an index entry. |
 | `check_escapes.py` | Finds underscores that should be escaped. |

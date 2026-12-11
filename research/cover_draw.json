@@ -9,18 +9,63 @@
     "dark block",
     "gouge grain, coarse pass",
     "gouge grain, fine pass",
-    "lattice of nodes",
-    "converging rays",
-    "bound seal medallion",
-    "amber orbit",
+    "the circuit: a closed channel cut into the block",
+    "the gate that decides acceptance, in the left run",
+    "the direction of travel: one arrowhead on the top run",
+    "the ceiling the loop cannot pass, barred and hatched",
+    "the narrow channel: one line down to the verifier",
+    "the verifier: a sealed cell, double-lined, outside the circuit",
+    "the rounds, counted against the left wall",
+    "the chain on the back plate: linked lozenges, head in accent",
     "baked legibility scrim",
     "crop marks"
   ],
+  "standing_rule": "The cover picture of a title must be about that title. A plate, drawn or generated, may not reuse the geometry of an earlier title in the series: every cover in the series is a different picture of a different subject. The front and the back are two different pictures. The ground is dark enough for light type to read over it, and the artwork carries no lettering of its own.",
   "redraws": [
     {
-      "draw": "image-model generation",
+      "draw": "image-model generation, first attempt",
       "result": "blocked: the image service refused the request for insufficient credit allowance (HTTP 402)",
       "resolution": "the house pipeline for this style draws the plate in code, as the prior titles in the series do, so the plate was drawn in code"
+    },
+    {
+      "draw": "first composition of the plate, in code",
+      "result": "the plate was composed from the vocabulary of the previous title in the series -- the bound-seal medallion with its amber core, the lattice of nodes, the converging rays and the amber orbit -- and on the shelf it read as the same cover",
+      "resolution": "the plate was recomposed for this title and none of the earlier geometry was kept: the circuit with its gate, ceiling and narrow channel on the front, the chain of links on the back. The style was not changed. The draw is still the woodcut, at the same seed and the same index, and the plate is still drawn in code in that style"
+    },
+    {
+      "draw": "second composition of the plate, in code",
+      "result": "the recomposition was right for this title and still read as a plate of the same family as the earlier titles: flat vector marks on a dark ground with a single amber accent",
+      "resolution": "the owner directed that the plate for this title be a brand-new picture rather than a drawn one, so that every cover in the series is a different picture and each picture is about its own title. The code path was retired, build/make_cover_art.py was removed, and the shipped plate is the generated image recorded below"
+    },
+    {
+      "draw": "image-model generation, second attempt",
+      "result": "two images, one for each cover, both at the 2:3 trim, both carrying no lettering of their own",
+      "resolution": "shipped"
     }
-  ]
+  ],
+  "shipped_artwork": {
+    "method": "generated image; the cover typography is set over it in LaTeX, as the plates of the earlier titles were",
+    "front": {
+      "file": "figures/cover_front_art.jpg",
+      "print_size": "6 x 9 in at 300 DPI (1800 x 2700 px)",
+      "source_pixels": "3360 x 5024",
+      "node_id": "472912624300336",
+      "source_sha256": "8726b35618a6f7916e99cc065cbfa189a0a68e27f62bce52b374cd4604b309a2",
+      "sha256": "56ce083df75a6cd10617c5c82ad907872486733a26c367d380078311fbaafb21",
+      "subject": "one luminous line closed into a circle and stopped dead by a hard black bar cutting in from the right; the bound shown as a warm amber flash where the bar meets the loop",
+      "prompt": "Cover artwork for a technical monograph titled \"The Bounded Loop\". A single continuous luminous line of pale mint-white light draws one closed circular path across a deep indigo-black ground, drawn as a flat orthographic light-trace. Where the path would close, it meets a hard horizontal bar of matte black and stops dead, the line thinning and pooling where it strikes the bar. Fine grain in the black, a soft halo around the light, one small warm amber glow at the point of contact. The whole left third of the frame is empty black: the publisher sets the title in type over that area, so the artwork itself carries no lettering. Print-like, high contrast, minimal, dark, with a single restrained amber accent.",
+      "note": "the type was set in the two fields the picture leaves empty: the title above the ring, the credits below it"
+    },
+    "back": {
+      "file": "figures/cover_back_art.jpg",
+      "print_size": "6 x 9 in at 300 DPI (1800 x 2700 px)",
+      "source_pixels": "3360 x 5024",
+      "node_id": "472913105568092",
+      "source_sha256": "d1cf3c91afa1173ab717681c70ff7a0c95000c06a3b80b33707f7a39c19eb28e",
+      "sha256": "3b25fce59ec6bc086e1e5318d778a0626c9eab55bc897ccfccd1f4c52f32b139",
+      "subject": "a row of identical glass links running out of frame into darkness, the last link that can still be seen lit warm amber; the record of a loop, kept where a third party can replay it",
+      "prompt": "Cover artwork for a technical monograph, the companion to a front cover showing a luminous closed light-path stopped by a black bar. Here the subject is the record: a long horizontal row of identical small glass links, evenly spaced, receding from the lower left into darkness at the right, each link catching a thin rim of pale mint light, the last visible link glowing warm amber and slightly larger than the rest. Flat orthographic graphic composition, deep indigo-black ground, fine grain, the upper two thirds of the frame empty black for a block of text the publisher sets over it. Print-like, high contrast, minimal, dark, with a single restrained amber accent, and carrying no lettering of its own.",
+      "note": "the chain runs along the foot of the page, below the blurb and clear of it"
+    }
+  }
 }

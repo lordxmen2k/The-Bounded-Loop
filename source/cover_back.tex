@@ -2,6 +2,12 @@
 %  Back cover — The Bounded Loop
 %  Typeset standalone at the 6 x 9 in trim, full bleed.
 %  Vertical positions are measured in inches from the foot of the page.
+%
+%  The plate under the type is a generated image, not a drawing: a row
+%  of glass links running out of frame, the last one that can still be
+%  seen lit. It is the record the book is about — the trail of a loop
+%  that a third party can replay — and it lies along the foot of the
+%  page, under the blurb and clear of it.
 % =====================================================================
 \documentclass{article}
 \usepackage[paperwidth=6in,paperheight=9in,margin=0pt]{geometry}
@@ -40,7 +46,16 @@
 \begin{tikzpicture}[remember picture,overlay]
   % ---- the plate, full bleed ---------------------------------------------
   \node[anchor=south west,inner sep=0] at (current page.south west)
-    {\includegraphics[width=\paperwidth,height=\paperheight]{../figures/cover_back_art.png}};
+    {\includegraphics[width=\paperwidth,height=\paperheight]{../figures/cover_back_art.jpg}};
+
+  % ---- the legibility scrim ----------------------------------------------
+  %  One gradient over the imprint only. It stops short of the lit link,
+  %  which stays the brightest thing on the back.
+  \foreach \i in {0,...,19} {
+    \fill[ground, fill opacity={0.45*(1-\i/20)}]
+      ([yshift={\i*0.05in}]current page.south west)
+      rectangle ([yshift={(\i+1)*0.05in}]current page.south west);
+  }
 
   % ---- title --------------------------------------------------------------
   \node[anchor=south west,inner sep=0,text=accent] at ([xshift=0.90in,yshift=8.64in]current page.south west)

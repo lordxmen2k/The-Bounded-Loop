@@ -45,6 +45,13 @@ closed model.
 | The figures | Every one computed by `build/make_figures.py`; no screenshots |
 | The implementation | `code/tests/` — the acceptance suite, the regression suite with one check per adversarial finding, and an independent oracle |
 
+## Revision history
+
+| Revision | Date | Change |
+|---|---|---|
+| v1.0.0 | 11 December 2026 | First release. |
+| v1.0.0, rev. 1 | 11 December 2026 | **The cover artwork was replaced.** The first plate was composed from the vocabulary of the previous title in the series — the bound seal, the lattice of nodes, the converging rays — and read as the same cover on the shelf. The second plate was recomposed for this title and still read as a plate of the same family: flat marks on a dark ground with a single amber accent. Both were withdrawn before the DOI was published. The covers now carry a picture made for this title alone: a luminous loop stopped dead by a bound on the front, and the record of the loop on the back. The full history, including the provenance and the checksums of both images, is in `research/cover_draw.json`. **The text of the book is unchanged** — same chapters, same pagination, same figures, same page count. |
+
 ## Known gaps, stated by the book itself
 
 The manuscript is written from the ledger, and the ledger records what could
