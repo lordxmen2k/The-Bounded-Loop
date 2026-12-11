@@ -22,3 +22,4 @@ code/tests/oracle/node_modules/
 code/tests/oracle/package-lock.json
 source/.wordcount
 source/.wordcount
+source/generated.tex
