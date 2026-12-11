@@ -174,9 +174,10 @@ Facts are current as of 11 December 2026. Date-stamp anything that moves.
    10.1038/s41586-023-06924-6. The learned-program result is in mathematics;
    the AlphaEvolve peer-reviewed result is Nature 648, 312-319 (22 October
    2025), DOI 10.1038/s41586-025-09761-x.
-9. **The mathematics font is Fira Math**, and it has no glyph at U+22A5, so
-   `\bot` cannot be used: it renders as a missing character in the PDF. Use
-   `\varnothing` (U+2205), which the font does carry. `\bigcirc` (U+2A00) is
+9. **The mathematics font is Fira Math**, and it lacks two glyphs the
+   book would otherwise use: `\bot` (U+22A5) and `\wedge` (U+22C0). Each
+   renders as a missing character in the PDF. Use `\varnothing` (U+2205) and
+   `\land` (U+2227), both of which the font carries. `\bigcirc` (U+2A00) is
    missing for the same reason; write the circle explicitly if it is needed.
 10. **Silver et al. on self-play** is *Science* 362, 1140-1144 (2018), DOI
    10.1126/science.aar6404. The full text is paywalled; cite the registry
