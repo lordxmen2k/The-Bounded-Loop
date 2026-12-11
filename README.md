@@ -80,16 +80,17 @@ pattern, not a training stack.
 The primary documents are in `research/sources/`, and the ledger is
 `research/source_ledger.md`: the Model Openness Framework and its
 specification; the position paper on benchmark construct validity; the papers
-behind AlphaZero, FunSearch,
-AlphaEvolve, STaR, Self-Rewarding Language Models, self-play fine-tuning,
-test-time compute scaling, and the recent work on model collapse and on
-progressive misalignment; and the formal literature on self-reference and on
-the limits of learning.
+behind AlphaZero, FunSearch, AlphaEvolve, STaR, Self-Rewarding Language
+Models, self-play fine-tuning, test-time compute scaling, and the recent work
+on model collapse and on progressive misalignment; and the formal literature on
+self-reference and on the limits of learning.
 
-Every identifier was checked against a primary record, and the status of each
-check is recorded per domain in `research/`. The ledger also lists ten
-identifiers that were checked and found wrong, with what each one actually is,
-so that a book written from memory does not get them right by accident.
+Every identifier was checked against a primary record, and the status of every
+check is recorded in `research/source_ledger.md`: twenty-six verified rows, and
+eight works whose identifiers could not be confirmed and are therefore not
+printed in the book. The ledger also lists twenty-one identifiers that were
+checked and found wrong, with what each one actually is, so that a book written
+from memory does not get them right by accident.
 
 ## Building it
 
