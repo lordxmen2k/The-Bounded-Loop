@@ -1,0 +1,26 @@
+{
+  "seed_material": "The-Bounded-Loop",
+  "seed": 2464647129,
+  "pool_size": 14,
+  "drawn_index": 7,
+  "drawn_style": "woodcut",
+  "style_interpretation": "Woodcut, cut in reverse: a dark block with the marks carved out of it. A gouge grain laid in a coarse and a fine pass, carved light on the block, a two-tone line with one amber accent, one geometric subject, and technical type set in LaTeX over the plate.",
+  "draw_order": [
+    "dark block",
+    "gouge grain, coarse pass",
+    "gouge grain, fine pass",
+    "lattice of nodes",
+    "converging rays",
+    "bound seal medallion",
+    "amber orbit",
+    "baked legibility scrim",
+    "crop marks"
+  ],
+  "redraws": [
+    {
+      "draw": "image-model generation",
+      "result": "blocked: the image service refused the request for insufficient credit allowance (HTTP 402)",
+      "resolution": "the house pipeline for this style draws the plate in code, as the prior titles in the series do, so the plate was drawn in code"
+    }
+  ]
+}
