@@ -1,0 +1,238 @@
+%% =====================================================================
+%  Chapter 38 -- The Safeguards
+%% =====================================================================
+\chapter{What the Safeguards Do and Do Not Buy}
+\label{ch:38}
+
+Part VI has now built the apparatus: a verifier the loop may read and never
+write, an anchor that binds it, a boundary that keeps the loop's powers to
+one channel, an invariant set that constrains acceptance, budgets and a
+threshold that end the run, checkpoints and a retained candidate that make
+an accepted change withdrawable, a drift monitor that watches the
+trajectory, and a hash-chained trail that lets a third party replay what
+happened. This chapter states what that apparatus is worth, and it states
+the limit without hedging, because a book that hides the limit of its own
+argument has made the argument unfalsifiable.
+
+The short form: the safeguards make a loop bounded, auditable and
+reversible. They do not make it safe in the strong sense, and no set of
+safeguards does. The reason is structural rather than a matter of
+completeness, and it is that the objective is supplied by the designer while
+the loop's competence grows.
+
+\section{The three properties}
+\label{sec:38-three}
+
+Bounded means what Chapter \ref{ch:35} says it means: the run is finite,
+its resource consumption is capped, and it ends with a recorded reason.
+Auditable means what Chapter \ref{ch:37} says: a third party can recompute
+the chain, the decisions and the drift comparison from published artefacts,
+without the cooperation of the party that ran the loop. Reversible means
+what Chapter \ref{ch:36} says: an accepted candidate can be withdrawn, and
+the previous state can be restored exactly, by one operation, from a
+checkpoint.
+
+Two things follow immediately, and they matter for any assessment of the
+construction. The first is that the three properties are statements about
+the run and not about the candidate. A bounded, auditable, reversible run
+can end with a candidate that fails the task, and the apparatus will have
+certified exactly and only that the run was bounded, that the record is
+intact and that the change can be taken back. The second is that the nine
+failures of Chapter \ref{ch:30} are answered one at a time. Each safeguard
+answers a named failure, and a reader who wants to know what has been done
+should read the lines of the map rather than the adjectives.
+
+\section{The specification gap}
+\label{sec:38-gap}
+
+The verifier is a fixed description of the task, written by the designer
+before the run. The loop's competence grows with every accepted candidate.
+Those two facts are individually unremarkable and jointly decisive.
+
+The verifier is fixed because it has to be: a measure that moves with the
+optimiser is not a measure (Chapter \ref{ch:31}), and the whole apparatus
+of this part exists to hold it still. But a description of the task written
+at time $t_0$ is a description of the task as it was understood at $t_0$,
+and the loop is a process that finds the parts of the task the description
+does not capture. The gap between the description and the task does not stay
+a fixed size while the loop improves; it widens, because the loop's
+improvement is concentrated exactly where the description is weakest. This
+is Goodhart's law stated as a fact about the dynamics of a loop rather than
+as a piece of folklore about measurement: the measure and the objective
+come apart under repeated selection, and the loop is the selection.
+
+Whether the description is a good description is a question that no
+mechanism in this part can answer. The evaluation literature has raised it
+about numbers rather than about loops, and it is the same question. Raji
+and colleagues (arXiv:2111.15366) argue that a benchmark presented as a
+measure of general capability lacks the construct validity such a claim
+requires, and they recommend the evaluation methods that should replace
+the practice of chasing such benchmarks: test suites, audits and adversarial
+testing; error analysis, disaggregated analysis and counterfactual analysis;
+ablation testing; and the analysis of model properties orthogonal to the
+outputs. A verifier is a test suite with a threshold attached, and the
+objection applies to it with the word threshold removed.
+
+\section{The residuals}
+\label{sec:38-residuals}
+
+Four gaps survive the apparatus, and it is worth naming each with the
+chapter that leaves it open.
+
+The invariant gap. The invariant set is a finite collection of necessary
+conditions, and a finite collection of necessary conditions constrains the
+task only where it reaches (Chapter \ref{ch:34}). A candidate can satisfy
+every invariant and still fail to do the task.
+
+The drift gap. A rubric is a finite set of behaviours, and drift along an
+axis the rubric does not measure is invisible to it (Chapter \ref{ch:37}).
+The reference is fixed while the world it measures moves, so the rubric goes
+stale, and a stale rubric is a rubric that is protecting yesterday's
+behaviour.
+
+The search gap. Separation removes the option of rewriting the measure and
+leaves the option of reaching it. A gap in a fixed verifier that is
+reachable from the loop will be found and settled on, and the conjunction of
+the invariant set narrows that gap rather than closing it (Chapter
+\ref{ch:26}).
+
+The operator gap. Every safeguard in this part constrains the improver, and
+none of them constrains the designer. The objective, the rubric, the
+reference, the invariants, the threshold and the budget are all chosen by a
+party the apparatus does not check, and the budget of one run is a policy
+that the next run may raise (Chapter \ref{ch:35}). This is the gap no
+mechanism in the book can close, because every mechanism in the book is
+inside the boundary the designer draws.
+
+\section{Why no set of safeguards closes it}
+\label{sec:38-nofix}
+
+The strong claim would be: every candidate the loop can reach accomplishes
+the task. Discharging it requires a characterisation of the set of
+task-accomplishing candidates, which is the task itself, and the space of
+candidates is not exhausted by any finite collection of checks. The formal
+statement behind that is the no-free-lunch result of Wolpert and Macready
+(DOI 10.1109/4235.585893): over a finite class of candidate problems, a
+search that is going to pay at all has to be told which problems are worth
+searching, and that instruction is information the loop cannot supply for
+itself.
+
+So the safeguards cannot deliver the strong claim, and no amount of
+engineering effort directed at them will. What they do is change the kind
+of the risk rather than its size. Before them, a self-improvement loop can
+fail silently, without limit and without leaving anything to examine
+afterwards: the failure is invisible, unbounded and irreversible. After
+them, the loop fails within a budget, in the open, in a form a third party
+can replay, and the change it made can be withdrawn. The probability of
+failure and the size of the damage are not the same quantity, and the
+apparatus is mostly about the second.
+
+This is a change of kind, and it is the honest limit of the book. The
+apparatus does not make the loop safe; it makes the loop's behaviour
+legible and its mistakes recoverable, and it concentrates the residual risk
+in one place --- the specification --- where it can be argued about rather
+than engineered away.
+
+\section{How to read such a loop}
+\label{sec:38-reading}
+
+A third party given the published artefacts of a self-improvement loop can
+ask four questions, and each has an answer that is a computation rather
+than an opinion. Did the apparatus move? Recompute the anchor digest and
+compare it with the one the run recorded (Chapter \ref{ch:32}). Did the loop
+stay inside its boundary? Attempt the write, and check the digests of the
+pinned artefacts afterwards (Chapter \ref{ch:33}). Was the run bounded, and
+why did it end? Read the budget and the terminal record (Chapter
+\ref{ch:35}). Does the record bind the candidates to their parents and
+their scores? Recompute the chain and the decisions (Chapter \ref{ch:37}).
+
+The fifth question has no mechanical answer, and that is the content of
+this chapter rather than a defect in the list. Does the score measure the
+task? The answer is the designer's, it was given before the run, and the
+apparatus can confirm that it was applied faithfully while saying nothing
+about whether it was the right thing to measure. The safeguards deliver a
+loop whose safety argument can be checked by somebody outside; they do not
+deliver a loop whose safety argument is true, and no set of safeguards does.
+
+\begin{table}[H]
+\centering
+\caption{Each safeguard, the failure it answers, and the residual it leaves.}
+\label{tab:38-summary}
+\small
+\begin{tabularx}{\textwidth}{@{}P{1.3in} P{1.35in} P{1.55in}@{}}
+\toprule
+SAFEGUARD & \hyphenpenalty=10000THE FAILURE IT ANSWERS & \hyphenpenalty=10000THE RESIDUAL IT LEAVES \\
+\midrule
+\hyphenpenalty=10000 Fixed anchor & \hyphenpenalty=10000 Movement of the verifier or the objective & \hyphenpenalty=10000 A specification that was wrong before the run \\
+\hyphenpenalty=10000 Capability separation & \hyphenpenalty=10000 Scope escape & \hyphenpenalty=10000 A reachable gap in a fixed verifier \\
+\hyphenpenalty=10000 Invariant set & \hyphenpenalty=10000 Reward hacking; Goodhart inside the loop & \hyphenpenalty=10000 A task no enumerated invariant covers \\
+\hyphenpenalty=10000 Bounded loop & \hyphenpenalty=10000 Runaway cost; a run without an end & \hyphenpenalty=10000 The consequences of one round \\
+\hyphenpenalty=10000 Checkpoints and rollback & \hyphenpenalty=10000 Blast radius & \hyphenpenalty=10000 Effects outside the workspace \\
+\hyphenpenalty=10000 Drift monitor & \hyphenpenalty=10000 Progressive misalignment & \hyphenpenalty=10000 Drift along an unmeasured axis \\
+\hyphenpenalty=10000 Audit trail & \hyphenpenalty=10000 The unauditable loop & \hyphenpenalty=10000 The designer's reasoning \\
+\bottomrule
+\end{tabularx}
+\normalsize
+\end{table}
+
+\section{The claim, restated}
+\label{sec:38-claim}
+
+The claim of this book is about auditability, and this chapter is where the
+claim has to be paid for. A closed model may be perfectly well behaved, and
+nothing here says otherwise. What is said is that a safety argument nobody
+outside the provider can check is not a safety argument, and that the
+apparatus of this part is what turns an argument into a checkable one. For
+an open model --- a Class I Open Science Model in the Model Openness Framework
+(arXiv:2403.13784), publishing the weights, the training code and the
+training data --- the verifier, the rubric, the reference, the budget, the
+manifest, the checkpoints and the trail are published, so the four questions
+above can be answered by a stranger. Where the model is closed, the same
+construction may be running, the same discipline may be kept and the same
+records may exist, and none of it is examinable from outside.
+
+The two sentences that survive the whole book are therefore these. The
+safeguards derived from the failure taxonomy make a recursive
+self-improvement loop bounded, auditable and reversible. They do not make it
+safe in the strong sense, and no set of safeguards does, because the
+objective is supplied by the designer while the loop's competence grows.
+Everything else in this part is the machinery behind the first sentence and
+the working of the second.
+
+\begin{keytakeaways}
+\item The safeguards buy boundedness, auditability and reversibility, and
+those are statements about the run rather than about the candidate. A run
+can satisfy all three and still end with a candidate that fails the task.
+\item The residual risk is concentrated in the specification. The verifier
+is fixed while the loop's competence grows, so the gap between the
+description of the task and the task itself widens under selection.
+\item Four residuals survive: the invariant gap, the drift gap, the search
+gap and the operator gap. The last is the one no mechanism in the book can
+close, because every mechanism in the book is inside the boundary the
+designer draws.
+\item No set of safeguards discharges the strong claim, because the space of
+candidates is not exhausted by any finite collection of checks (DOI
+10.1109/4235.585893). What the apparatus changes is the kind of the risk,
+not its size.
+\item A third party can answer four questions by computation and cannot
+answer the fifth. The claim is about auditability: for an open model the
+apparatus is published and checkable, and for a closed model it is not
+checkable by anybody outside, which says nothing about how well behaved the
+closed model is.
+\end{keytakeaways}
+
+\begin{commonmyths}
+\item The myth is that these safeguards make the loop safe. They make it
+bounded, auditable and reversible, which is a weaker claim and the one the
+evidence supports. The difference is the difference between a claim that can
+be checked and a claim that cannot.
+\item The myth is that the residual can be engineered away by adding more
+checks. The residual is the specification gap, and more checks narrow the
+set of behaviours they fail to cover without ever closing it.
+\item The myth is that an audited loop is a safe loop. An audit confirms
+that the apparatus was applied faithfully; whether the apparatus was
+measuring the right thing is a question the audit does not reach.
+\item The myth is that the safeguards work only for open models. They work
+for any loop. What an open model adds is the possibility that somebody
+other than the provider checks that they were applied.
+\end{commonmyths}

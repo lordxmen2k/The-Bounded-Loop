@@ -1,0 +1,107 @@
+\chapter{Self-Generated Data}
+\label{ch:15}
+
+\section{The filter is the mechanism}
+\label{sec:15-filter}
+
+The second mechanism in this part replaces the opponent with the answer key. The system generates candidate solutions to problems it already holds, keeps the ones a check accepts, trains on the survivors, and repeats. The check is the whole of the mechanism. A loop with a generator and no check produces data and nothing else; a loop with a check and no generator learns from data it did not produce. Self-generated data is the arrangement in which the model supplies the proposals and an external predicate supplies the verdict.
+
+Zelikman and colleagues, \emph{STaR: Bootstrapping Reasoning With Reasoning} (arXiv:2203.14465), give the arrangement in a form that can be read line by line. Let $M$ be a pre-trained model, let $D = \{(x_i, y_i)\}$ be a dataset of problems with their ground-truth answers, and let $P$ be a small set of examples with rationales used as the prompt. At outer iteration $n$ the model generates a rationale and an answer for every problem,
+
+\begin{center}
+$\displaystyle (\hat{r}_i, \hat{y}_i) \sim M_{n-1}(x_i),$
+\end{center}
+
+and the generated set is filtered against the ground truth:
+
+\begin{center}
+$\displaystyle D_n = \left\{ (x_i, \hat{r}_i, y_i) \; : \; \hat{y}_i = y_i \right\}.$
+\end{center}
+
+The model is then retrained on $D_n$ and the procedure repeats with the improved model. The second filter, which is the subject of the next section, handles the problems the model gets wrong.
+
+It is worth being precise about what the filter is doing, because the paper's own analysis of it is exact. Write the model as a latent-variable model over rationale and answer, $p_M(y \mid x) = \sum_r p(r \mid x) p(y \mid x, r)$, and let the reward be the indicator of a correct answer. The objective is
+
+\begin{center}
+$\displaystyle J(M, X, Y) = \sum_i \mathrm{E}_{\hat{r}_i, \hat{y}_i \sim p_M(\cdot \mid x_i)} \left[ \mathbf{1}(\hat{y}_i = y_i) \right],$
+\end{center}
+
+whose gradient, by the log-derivative identity, is
+
+\begin{center}
+$\displaystyle \nabla J(M, X, Y) = \sum_i \mathrm{E}\left[ \mathbf{1}(\hat{y}_i = y_i)\, \nabla \log p_M(\hat{y}_i, \hat{r}_i \mid x_i) \right].$
+\end{center}
+
+The indicator discards the gradient of every sampled rationale that does not lead to the correct answer. The filter is not a post-hoc sieve applied to a completed training run: it is the reward, and the sampling of rationales is the exploration.Two further features of the outer loop matter for the design of any loop that imitates it. The first is its stopping rule: the iteration is run until performance plateaus, so the loop ends by the disappearance of the gain rather than by an imposed limit, and the plateau is detected against the same fixed reference every round. That is an improvement threshold in all but name, and it is the mechanism by which a self-improvement loop that has run out of useful steps reports convergence instead of spending its budget. The second is the cost structure. Generation is paid for every problem at every round, including the problems the model already solves, while the filtered dataset that the retraining consumes is smaller than the dataset that was proposed. The loop therefore spends most of its budget proposing and comparatively little of it learning, which is the opposite of the intuition that the filter is the expensive part.
+
+ The paper describes the method as an approximation to a policy-gradient objective, obtained by decoding greedily, which trades unbiased exploration for low variance, and by taking several gradient steps on each sampled batch.
+
+The mechanism applies where correctness is machine-checkable. A dataset of problems with unambiguous answers admits the comparison $\hat{y}_i = y_i$; open-ended writing, where two answers may both be correct and neither is comparable to a key, does not. The reach of this mechanism is therefore exactly the set of tasks for which a verifiable predicate exists, and that set is larger than one might expect --- arithmetic, grade-school word problems and multiple-choice commonsense questions all admit it --- but it is not the set of tasks a language model is used for. This is the same boundary that Part V's failure taxonomy draws from the other side: where no external predicate exists, a loop must supply one, and a loop that supplies its own predicate is the subject of the next chapter.
+
+\section{Rationalisation}
+\label{sec:15-rationalisation}
+
+Rationalisation bootstrapping alone has a defect that the paper states plainly: the loop eventually solves no new problems, because a problem the model cannot already solve contributes nothing to the training set, and the model receives no signal on it. The filter is a ratchet. It can amplify what the model can already do; it cannot teach it anything it cannot do at least once.
+
+The remedy is to invert the direction of the derivation for the failures. For each problem the model got wrong, the correct answer is supplied to it and the model is asked to justify that answer. The justification is kept only if the answer it reaches matches the ground truth,
+
+\begin{center}
+$\displaystyle D^{\mathrm{rat}}_n = \left\{ (x_i, \hat{r}^{\mathrm{rat}}_i, y_i) \; : \; \hat{y}_i \neq y_i \;\land; \hat{y}^{\mathrm{rat}}_i = y_i \right\},$
+\end{center}
+
+and the model is trained on it as though the hint had not been given: the hint appears in the prompt that generated the rationale and does not appear in the prompt that carries the example into the next round of training. The effect is that the model is shown a route to an answer it could not reach unaided, and is then trained as if it had found that route itself.
+
+The reported results are consistent with the two filters doing different work. On CommonsenseQA, the method without rationalisation reaches 68.8 per cent, and with it 72.5 per cent, against 60.0 per cent for the same base model fine-tuned to predict answers directly and 36.6 per cent for the same model prompted with few-shot rationales; the figure the paper compares it against is the 73.0 per cent of a model thirty times larger. On GSM8K the absolute numbers are lower, as they are for every method on that dataset at this model size: 10.7 per cent with rationalisation against 5.8 per cent for direct fine-tuning, and 10.1 per cent without rationalisation. The rationalisation set is small --- a fraction of a per cent of the training data --- and the improvement it buys is larger than its size suggests, which is consistent with the claim that it is adding difficult examples rather than more easy ones.
+
+The few-shot prompts have a second life in this arrangement. The paper reports that including them during fine-tuning matters, raising the commonsense result from 60.9 to 68.8 per cent without rationalisation and from 69.9 to 72.5 per cent with it, and it notes that the choice to include them on later rounds of the outer loop has little effect on the final performance. The prompts are part of the prompt distribution rather than part of the mechanism, and their presence or absence changes what the filtered examples look like as training data. A designer changing the prompt format mid-loop is changing the task, in the same sense and with the same consequence as changing the rules of a game.
+
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_star.pdf}
+\caption{The STaR filter: generated solutions screened by a rationalisation check.}
+\label{fig:star}
+\end{figure}
+
+\section{Why the ground truth is load-bearing}
+\label{sec:15-anchor}
+
+It is a commonplace that a system which trains on its own output needs no supervision, and the STaR filter shows how far that is from what actually happens. The ground-truth answers are load-bearing in three distinct ways.
+
+The first is mechanical. The predicate that defines the filter is the comparison $\hat{y}_i = y_i$. Remove $y_i$ and there is no predicate: what remains is a selector, and the natural selection rule --- keep what the model is most confident about --- measures the model's agreement with itself. That is a self-consistency filter, and it converges to the model's existing beliefs rather than to the truth. The external label is not decoration on the method; it is the only thing that makes the filter a measurement rather than a mirror.
+
+The second is a bound. The loop cannot exceed the quality of its labels, because every survivor is a label-anchored example. The recursion is bounded by the data, not by compute, and this is a good property to have: it is the reason the mechanism is not a runaway. It is also why the mechanism is not a route to general capability on its own.
+
+The third is a subtler point about what the filter actually verifies. The check compares the final answer. A rationale that reaches the right answer by a wrong route --- a lucky guess, a plausible-sounding chain over a wrong intermediate step --- passes the filter and is trained on. The measurable quantity is the answer, and the quantity the designer cares about is the reasoning. This is Goodhart's law in its mildest form, and it is the place where the failure taxonomy of Part V enters the mechanism itself. The remedy is not to make the answer less measurable but to add checks on the reasoning that the loop does not write, which is the invariant set of Part VI.
+
+Two results of Part V bear on the design of such a loop and are worth stating here with their exact scope. The first is the collapse result of Shumailov and colleagues, \emph{AI models collapse when trained on recursively generated data}, \emph{Nature} 631, 755--759 (24 July 2024), DOI 10.1038/s41586-024-07566-y. The full text is paywalled and the registry record is what is cited here; the claim it supports is about training on recursively generated data, and it is not a claim that every form of self-training collapses. A STaR-style loop with the ground-truth answers removed is a loop in exactly that setting, and the record is the reason the answers are kept. The second is arXiv:2610.22467, on progressive misalignment emerging from benign recursive self-distillation, which records a drift with no deliberately harmful step anywhere in the loop.
+
+\section{Mechanism and safeguard}
+\label{sec:15-safeguard}
+
+The mechanism of self-generated data is the filter: generate many, keep the verifiable ones, train on the survivors, and let the improved model generate better ones. The safeguard is everything the filter depends on and does not supply --- a ground truth that is external to the loop, a check that the loop may read and may not write, and a training set that accumulates filtered examples rather than raw model output.
+
+One design detail of the method is worth naming because it determines what the recursive object is. Each round retrains from the original pre-trained model rather than from the previous round's weights, and the rounds accumulate datasets rather than weights. The state of the loop is therefore the corpus, and the corpus grows only with verified examples. This is a quiet form of reversibility: the weights at any round can be rebuilt from the base model and the accumulated dataset, and a round that goes badly can be discarded without discarding the rounds before it.
+
+\begin{table}[H]
+\centering
+\caption{The two filters of the method, and the external object each one depends on.}
+\label{tab:15-filters}
+\begin{tabularx}{\textwidth}{@{}P{1.35in} P{1.6in} P{1.35in}@{}}
+\toprule
+Filter & What it keeps & What it needs from outside \\
+\midrule
+Rationale generation & A generated rationale whose final answer matches the ground truth & The ground-truth answer for every problem \\
+Rationalisation & A generated justification of the supplied answer, kept only when it reproduces that answer & The ground-truth answer, used first as a hint and then as the test
+\end{tabularx}
+\end{table}
+
+None of this makes the mechanism safe in the strong sense. The ground truth is a human artefact with its own errors and its own distribution, and a loop that trains only on what that artefact can verify inherits both. What the arrangement buys is that the loop's improvement is measured against something it did not produce, and that the measurement is legible to a reader who has the dataset and the code.
+
+\begin{commonmyths}
+\item \emph{Self-generated data needs no supervision.} The filter is a comparison with a ground-truth answer supplied from outside the loop; without it the procedure keeps the model's own confident outputs, which is a different loop.
+\item \emph{The rationale is verified because the answer is right.} Only the terminal answer is checked. A rationale that reaches the right answer by a wrong route passes and is trained on.
+\item \emph{Bootstrapping is closed.} The loop accumulates a corpus of verified examples and retrains from the base model; the recursive object is the dataset, and the labels that filter it stay outside.
+\item \emph{Self-training always collapses.} The collapse record concerns training on recursively generated data. Keeping the labels is what separates a bounded mechanism from that setting.
+\end{commonmyths}

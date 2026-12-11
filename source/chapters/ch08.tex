@@ -1,0 +1,230 @@
+\chapter{The Godel Machine}
+\label{ch:08}
+
+\section{The Idea}
+\label{sec:08-idea}
+
+Hofstadter's *Godel, Escher, Bach: An Eternal Golden Braid* (Basic Books,
+1979) describes a machine that searches for proofs and rewrites itself.
+The account is informal and famous; the object of interest here is the
+mechanism, and the mechanism has three parts. The machine holds a
+program. It searches, mechanically and without interruption, for proofs
+in a formal system. When it finds a proof of a statement of the form
+``this program, with this self-rewriting rule, would do better than the
+program that produced the proof``, it rewrites itself, and the new source
+contains the old source, the rule, and the proof.
+
+That last clause carries the weight. The rewrite is not a bare assertion
+that the new program is better; it carries a certificate, and the
+certificate is carried forward inside the artefact the rewrite produces. A
+reader who holds the new program can extract the proof, check it, and
+see for themselves what was claimed and on what grounds.
+
+\section{The Proof System as the Anchor}
+\label{sec:08-anchor}
+
+The proof system is the part of the construction that is fixed before
+anything runs, and it is the part that carries the weight. Write
+$\mathcal{P}$ for the formal system and
+$\mathrm{Chk}_{\mathcal{P}}$ for its proof checker, and suppose that
+$\mathcal{P}$ is sound for the claims made in it and effectively
+axiomatised. The machine searches $\mathcal{P}$; it does not extend it.
+Three consequences follow, and the third is the one the book rests on.
+
+The first is that the machine's verdict is not the machine's own. Whether
+a rewrite is acceptable is decided by a checker the machine does not
+write. The second is that the verdict is a proof rather than a measurement:
+the accepted claim is a theorem of $\mathcal{P}$, and the search is for
+theorems rather than for high scores.
+
+The third is the sharp one. If the machine is allowed to add its own axioms
+to $\mathcal{P}$, then the construction degenerates. Godel's second
+incompleteness theorem says that a consistent, effectively axiomatised
+system cannot prove its own consistency. A system that has been extended
+with the axiom ``this rewrite is an improvement`` proves that axiom, and
+may prove anything; the certificate then carries no information, because
+it certifies only that the system believes what it has been told to
+believe. The machine must therefore be denied the ability to modify the
+proof system, and that denial is a capability boundary rather than a
+request: the machine may read $\mathcal{P}$ and may not write it.
+
+This is the first appearance in the book of a principle that does a great
+deal of work later: the verifier is outside the loop
+(Chapter~\ref{ch:31}). What the construction buys is auditability. The
+soundness of $\mathcal{P}$ is assumed, and nothing here makes a loop safe
+in the strong sense; what the construction provides is that a third party
+can check each step without trusting the machine that took it.
+
+\section{The Rewrite Cycle}
+\label{sec:08-cycle}
+
+The cycle is a procedure on five objects. The machine $M$ is a program
+text, and $M_0, M_1, \dots$ are successive versions of it. $\rho$ is a
+rewrite rule, a computable map from program text to program text.
+$\phi$ is the improvement claim, a statement of the form
+\[
+  \phi(M,\rho) \;\equiv\; \forall t \in \mathcal{T}.\;
+  \mathrm{Val}(\rho(M), t) \;\ge\; \mathrm{Val}(M, t),
+\]
+where $\mathcal{T}$ is a fixed family of test instances, $\mathrm{Val}$
+is the value of a program on an instance, and the claim is additionally
+required to be strict on at least one instance. Finally $\pi$ is a proof
+object in $\mathcal{P}$.
+
+Note what the claim ranges over. $\phi$ does not quantify over all
+environments; it quantifies over a fixed family $\mathcal{T}$ supplied
+from outside the loop. That restriction is not a weakness of the
+construction but its point: a claim that ranges over everything cannot be
+checked by anything, and a claim that ranges over a stated family can be
+checked by a third party who has the family. The relativity is the price
+of the certificate, and the price is worth paying, because the alternative
+is a verdict with no referent at all.
+
+\begin{enumerate}
+\item ``\textbf{Initialise.}`` Set $M_0 := M$, with $\pi$ unset, and $i := 0$.
+\item ``\textbf{Search.}`` Enumerate proofs in $\mathcal{P}$ of statements of
+the form $\phi(M_i, \rho)$, for candidate rules $\rho$. The enumeration
+of proofs is computable, and it does not terminate unless the machine
+stops.
+\item ``\textbf{Check.}`` For each candidate $\pi$, evaluate
+$\mathrm{Chk}_{\mathcal{P}}(\pi)$. If the checker does not return
+$\mathrm{ok}$, skip that candidate and continue the search.
+\item ``\textbf{Extract.}`` From an accepted $\pi$, read the rule $\rho$ and
+the claim $\phi$.
+\item ``\textbf{Rewrite.}`` Set $M_{i+1} := \rho(M_i)$. The new text contains
+$M_i$, the rule $\rho$ and the proof $\pi$, so the certificate travels
+with the artefact.
+\item ``\textbf{Accept or continue.}`` Apply the acceptance test below. If
+the candidate is accepted, commit $M := M_{i+1}$, record the pair
+$(\pi, \rho)$, and increment $i$. If it is rejected, continue the proof
+search with the next candidate.
+\item ``\textbf{Stop.}`` The cycle ends when the proof search is exhausted,
+when the budget is exhausted, or when the halt controller stops the
+machine. The halt controller is not writable by the machine.
+\end{enumerate}
+
+\section{The Acceptance Test}
+\label{sec:08-acceptance}
+
+The acceptance test is where the discipline lives, and it is worth stating
+it as a conjunction rather than as a description, because a description
+admits reinterpretation.
+
+\begin{theorem}[The acceptance test]
+\label{thm:08-acceptance}
+A candidate rewrite is accepted only if all of the following hold.
+\begin{enumerate}
+\item[(A1)] $\mathrm{Chk}_{\mathcal{P}}(\pi) = \mathrm{ok}$: the proof
+object is accepted by the fixed checker, which the machine does not write.
+\item[(A2)] $\pi$ proves a statement of the form $\phi(M_i, \rho)$ with
+the form given above, and the claim is strict on at least one instance of
+$\mathcal{T}$.
+\item[(A3)] The axioms of $\mathcal{P}$ are the axioms of $\mathcal{P}$
+before the loop began. The machine has no write access to them, to the
+checker, or to the halt controller.
+\item[(A4)] $\rho$ is total on the source text of $M_i$, and
+$\rho(M_i)$ is a well-formed program that carries $\pi$ inside it.
+\item[(A5)] The round is within the iteration cap, and the wall-clock and
+token budgets of the round are not exhausted.
+\end{enumerate}
+\end{theorem}
+
+Two of these conditions carry most of the weight. Condition (A3) is what
+makes the certificate mean something: without it the machine can add its
+own axioms, and the construction collapses into a machine that certifies
+its own goodness. Condition (A1) is what makes the certificate checkable
+by somebody else: the checker is a fixed artefact, not a procedure the
+machine runs on itself.
+
+Notice what is absent. There is no condition of the form ``the machine
+believes this rewrite is better``, and no condition of the form ``the
+measured score increased``. The machine is never asked to certify its own
+goodness. It is asked to find a proof, in a system it cannot alter, of a
+statement whose form is fixed in advance, and the decision to accept is
+made by a checker outside the loop.
+
+The conditions also say where the improvement comes from. Condition (A2)
+requires a claim about the fixed family $\mathcal{T}$; the claim is about
+performance on stated instances, which is a statement about a finite
+computation, and statements about finite computations are the kind of
+statement a proof system handles well. A claim of the form ``this program
+is better`` with no test family in it is not a statement a proof system can
+discharge at all, and the construction does not pretend otherwise.
+
+\section{What the Certificate Buys}
+\label{sec:08-certificate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig_godel.pdf}
+\caption{The Godel machine's rewrite cycle: proof, certificate, acceptance.
+The loop searches for a proof, carries it in the rewrite, and hands the
+decision to a checker it cannot write.}
+\label{fig:godel}
+\end{figure}
+
+The certificate buys three things and denies a fourth. It buys
+auditability: a third party who holds the new program can extract the
+proof, run the checker, and confirm that the rewrite was accepted under
+the stated conditions. It buys a record: the proof object travels with the
+artefact, so the chain of accepted versions can be reconstructed from the
+versions themselves rather than from the machine's word for it. And it
+buys a discipline on the search: the machine looks for theorems, so the
+improvement steps it takes are the ones expressible as theorems of a fixed
+system, which is a small and structured space rather than the whole space
+of programs.
+
+It denies the machine the right to decide. The Godel machine does not get
+to say that it is better; it gets to say that it has found a proof, and
+the proof is checked by something it does not control. That distinction is
+the whole content of the construction, and it is the difference between a
+certified improvement and an assertion.
+
+In practice the proof system of the construction is rarely a theorem
+prover. The claims that survive incompleteness are claims about finite
+computations, so the formal system that discharges them is usually a piece
+of executable code: a test suite, a scorer, a check on the behaviour of
+the new program on stated inputs. The theorem is stated in the language
+of proofs because that language makes the obligation explicit, and
+because a proof is an artefact that can be handed over; but a checker that
+runs and returns a verdict in the same way serves the same purpose, and
+serves it better when the verdict is reproducible. What is not negotiable
+in either case is the shape of the acceptance test: a fixed checker, a
+fixed form of the claim, and a machine that may read them and may not
+write them.
+
+The construction is also not a recipe. Finding a proof of a useful
+improvement statement is hard, and for most statements that would be worth
+proving there is no proof to find in any reasonable time. The Godel
+machine is best read as a specification of what a self-improving step
+must look like if it is to count as an improvement at all, and the systems
+that work today satisfy its acceptance test without satisfying its search:
+their certificates are measurements, and the measurements are checked by a
+fixed harness that the loop cannot write.
+
+\begin{deeper}[What incompleteness means here]
+\label{deeper:08-incompleteness}
+Incompleteness does not disable the construction; it constrains what may
+be proved. The system cannot prove that it is better in general, and any
+attempt to make it able to do so would either prove false things or make
+the system inconsistent. What survives is the class of claims that are
+decidable in practice: that the new program halts on a given input and
+produces a given output, that it finds a proof of a given statement within
+a given number of steps, that it scores at least as much on a stated
+finite family of instances. These are the claims a proof system handles
+well, and they are the claims an auditor can check. The construction is
+not weakened by the incompleteness; it is directed by it.
+\end{deeper}
+
+\begin{keytakeaways}
+\item The Godel machine improves itself only on the strength of a proof in
+a formal system that is fixed before the loop starts and that the machine
+cannot extend.
+\item The rewrite carries the proof inside the new program, so the
+certificate is in the artefact rather than in the machine's testimony.
+\item The acceptance test is a conjunction of checkable conditions, and the
+machine is never asked whether it is better; it is asked whether a checker
+outside the loop accepts a proof of a stated form.
+\item The construction buys auditability, not safety in the strong sense:
+the soundness of the proof system is assumed rather than established.
+\end{keytakeaways}

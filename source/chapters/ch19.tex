@@ -1,0 +1,85 @@
+\chapter{Open-Ended Evolution of Self-Improving Agents}
+\label{ch:19}
+
+\section{The agent that rewrites itself}
+\label{sec:19-archive}
+
+The sixth mechanism is the one that comes closest to the phrase the book is about, and it is also the one whose certificate is weakest. The system is an agent that writes and modifies its own code. It alternates between two phases. In the self-modification phase, agents selected from an archive generate modified versions of themselves. In the evaluation phase, each modified agent is tested on a coding benchmark, and the agent is added to the archive. The loop therefore improves the agent's ability to solve coding tasks and, in the authors' words, its ability to make the next modification.
+
+Zhang and colleagues, \emph{Darwin G\"odel Machine: Open-Ended Evolution of Self-Improving Agents} (arXiv:2505.22954), describe the arrangement and report that the archive is initialised with a single agent and continuously accumulates the variants it generates over time. In symbols, with $\mathcal{C}$ the space of coding agents, $\mathcal{A}_t \subseteq \mathcal{C}$ the archive at round $t$, $\mathrm{M}$ the modification operator and $\mathrm{E}$ the benchmark score,
+
+\begin{center}
+$\displaystyle \mathcal{A}_{t+1} = \mathcal{A}_t \cup \left\{ c \in \mathcal{C} \middle| c = \mathrm{M}(a) \text{ for some } a \in \mathcal{A}_t \right\},$
+\end{center}
+
+with the modification phase drawing its parents from $\mathcal{A}_t$ and the evaluation phase supplying the $\mathrm{E}$ by which each variant is judged. Two things are happening at once. The agent improves at its task, because variants that do not improve are not retained as the working version. And the agent improves at improving, because the thing being modified is the thing that performs the modification, so a change that makes the agent a better editor, a better user of long context, or a better reviewer of its own output raises the quality of every later modification.
+
+\section{The archive as memory}
+\label{sec:19-memory}
+
+The word open-endedness has a technical meaning in this literature, and it is worth stating it, because it is what the archive is for. An open-ended system is one that generates a sequence of artefacts that are novel and learnable from the point of view of an observer: each new artefact must be unlike the previous ones, and it must be something that improves the system rather than merely occupying space in its history. Novelty alone is easy and worthless; learnability alone is easy and repetitive. The archive is the structure that produces the second property, because a variant that is not currently the best can still be the one that supplies the capability the next breakthrough needs. A loop that keeps only the incumbent has neither property in any interesting sense: it is not novel, since it is the same agent, and it is not open-ended, since it has one trajectory.
+
+The archive is the memory of the loop, and its role is not to hold the best agent. It holds stepping stones: solutions that are interesting but currently suboptimal, kept because they may enable a later breakthrough. The paper states the design in terms of open-endedness research --- accumulating diverse artefacts rather than pruning to the single best --- and reports two ablations that bear on the question. The system outperforms a baseline in which the same base agent is repeatedly used to modify and generate new agents without self-improvement. It also outperforms a baseline without open-ended exploration, in which the coding agent always builds on the most recent version of itself rather than on an archive of accumulated variants.
+
+The difference between the two baselines is the difference between a hill climber and an archive search, and it is worth stating as mechanics rather than as metaphor. A loop that keeps only the current incumbent explores one path, and every failure of that path discards the material that might have been useful later. A loop with an archive retains every variant it has generated, and the parent of the next modification is drawn from the whole population. The archive is never pruned, so a branch that looked worthless at the time it was produced remains available when a later variant needs a capability that only that branch had. The price is that the search is no longer directed: a population sampled at random explores more widely and converges more slowly than a single lineage, and the paper's own framing is that open-endedness is bought with search effort rather than with cleverness.
+
+The contrast with the database of the previous chapter is one of depth. There, the database holds programs and their scores, and the recursive object is the set of artefacts the search has produced. Here the archive holds agents, and the recursive object is the set of programmes that know how to produce further programmes. The improvement is one level further up the stack, which is why the certificate has to be discussed separately.
+
+\section{The certificate}
+\label{sec:19-certificate}
+
+The certificate is where this mechanism differs most sharply from the formalism of Part II, and the difference is a matter of kind rather than degree. A G\"odel machine accepts a rewrite when it holds a proof that the rewrite is beneficial, in a proof system fixed before the machine starts. The paper is explicit that this is not what it does: in practice, and without restrictive assumptions about the system, it is impossible to formally prove whether a modification to an AI system will be beneficial, so self-modifications are instead validated empirically against a benchmark. The paper gives a concrete instance of the difficulty --- it may seem that a coding agent would benefit from more tools, such as code search or test runners, but the actual effect depends heavily on the model's training and the task context, so a tool that helps in one setting confuses the agent in another.
+
+What replaces the proof is a score, and the paper states the assumption that the score carries: an increase in performance on coding benchmarks indicates better coding capabilities, and hence a better ability to self-modify and self-improve. That is the load-bearing claim of the entire arrangement, and it is an assumption rather than a result. It is not established by the improvement the loop achieves, because the improvement is measured on the same benchmark that certifies it; the assumption is what licenses the move from \emph{the agent got better at coding} to \emph{the agent got better at getting better}. A drift that preserved the benchmark score while degrading the agent's general capability would be invisible to the certificate.
+
+This is why the safeguard in this arrangement cannot be the benchmark alone. The benchmark is the anchor, and the anchor has to be fixed, external and accompanied by checks that the loop cannot satisfy without doing the work: a fixed reference to compare against, invariants written against the task rather than the score, and a monitor that compares the current agent with the reference on every round. The empirical certificate tells the loop which candidate to keep. It does not tell a third party that the candidate is better at anything the benchmark does not measure.
+
+\section{What the record shows}
+\label{sec:19-record}
+
+The paper reports two benchmarks and two comparisons. On SWE-bench the system improves itself from 20.0 per cent to 50.0 per cent; on Polyglot, from 14.2 per cent to 30.7 per cent. It outperforms the baseline without self-improvement and the baseline without open-ended exploration. The improvements the loop discovered in itself are of the kind that a human designer would find hard to specify in advance: better code-editing tools, long-context window management, and peer-review mechanisms. The authors report that all experiments were run with safety precautions, including sandboxing and human oversight, and that the code is open-sourced.
+
+The scope of the claim is also stated by the authors, and it is narrower than the phrase recursive self-improvement invites. The framework envisions agents that can rewrite their own training scripts, including training a new foundation model, but the paper does not show that; training foundation models is computationally intensive and would introduce substantial additional complexity, and the work is left as future. What is demonstrated is the improvement of the design of coding agents built on frozen pre-trained models --- tools, workflows --- and the improvement is measured on coding benchmarks. The version of the paper consulted for this book is headed as a conference paper at ICLR 2026.
+
+The cost structure of this mechanism is also distinctive, and it bears directly on the budget of Part VI. Each round pays twice: once for the modification, in the tokens of the agent that writes the new version, and once for the evaluation, in the benchmark run that decides whether the new version is admitted. The second cost is the larger and the harder to avoid, and it is paid on every variant the loop produces, including the variants that are discarded. The archive's growth is cheap in storage and expensive in evaluation, because an archive that is never re-evaluated is a log rather than a memory, and a memory that is re-evaluated in full every round does not fit in any budget a practitioner can afford.
+
+It is worth saying plainly what this mechanism is, because it is the closest the record comes to the phrase the book is about and it is still not the same thing. What improves is the agent, and the agent is the thing that performs the improvement, so the recursion is genuine: the second generation modifies itself better than the first. What does not improve is the objective. The benchmark is written by a human before the loop starts, the loop cannot rewrite it, and the benchmark defines what better means at every round. The arrangement is therefore capability accumulation by automated search against a fixed, externally specified verifier, and the difference between it and the mechanisms of the earlier chapters is one of depth in the stack rather than one of kind. Whether a loop that improves its own improver, under a fixed objective, is the thing the public debate means by recursive self-improvement is a question about words; what it is, mechanically, is a search with a memory.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_dgm.pdf}
+\caption{The Darwin G\"odel Machine: an archive as memory across iterations.}
+\label{fig:dgm}
+\end{figure}
+
+\section{Mechanism and safeguard}
+\label{sec:19-safeguard}
+
+The mechanism is the archive: a population of agents, each of which can write a better version of itself, with the better versions retained. The safeguard is everything the empirical certificate leaves open --- the sandbox that limits what a modified agent can reach, the oversight that watches it, the traceability that records what it changed, and, in the terms of Part VI, the fixed benchmark that certifies the candidates and the invariants that the benchmark alone cannot supply.
+
+The honest limit of this mechanism is sharper than that of the others in this part, and it should not be smoothed over. The certificate is a measurement of the kind of thing the system was asked to improve, produced by the same benchmark on which the improvement is claimed, and the step from the first to the second is an assumption. The safeguards of Part VI are what keep such a loop running while that assumption remains untested: the benchmark is external and hash-pinned, the improver cannot write it, the archive is the memory and the rollback unit, every modification is recorded, and the budget stops the run. Those properties make the loop bounded, auditable and reversible. They do not make it safe, and in this mechanism they do not even make the direction of the improvement certain; they make the direction checkable, which is the most that any of them does.
+
+\begin{table}[H]
+\centering
+\caption{What recurses in each mechanism of this part, and what is held outside the loop.}
+\label{tab:19-summary}
+\begin{tabularx}{\textwidth}{@{}P{1.2in} P{1.25in} P{1.6in}@{}}
+\toprule
+Mechanism & What recurses & Held outside the loop \\
+\midrule
+Self-play & The policy, as the opponent & The rules and the payoff; the seed data the opponent is compared against \\
+Self-generated data & The training corpus & The ground-truth answers that filter it \\
+Self-rewarding models & The training mixture and the judge & The human seed preferences and the human rankings that calibrate the judge \\
+Program search & The database of programs and their scores & The evaluator, in code, which the search may read and may not write \\
+Test-time compute & Nothing: the weights do not move & The weights, the verifier and the budget \\
+Open-ended agent evolution & The archive of agents & The benchmark, the sandbox and the oversight
+\end{tabularx}
+\end{table}
+
+\begin{keytakeaways}
+\item The recursive object in this mechanism is an archive of agents, each able to modify itself, and the archive is retained rather than pruned to the best variant.
+\item The certificate is a benchmark score, not a proof, and the move from \emph{better at coding} to \emph{better at getting better} rests on an assumption the benchmark does not verify.
+\item The archive is what distinguishes an open-ended search from a hill climber, and the reported ablations attribute the gain to it.
+\item The scope is the improvement of coding agents built on frozen models, measured on coding benchmarks; the paper does not claim to show the rewriting of a training pipeline.
+\item The safeguards make the loop bounded, auditable and reversible. They make the direction of the improvement checkable, not certain.
+\end{keytakeaways}

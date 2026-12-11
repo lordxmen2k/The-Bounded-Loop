@@ -1,0 +1,238 @@
+\chapter{Model Collapse}
+\label{ch:27}
+
+\section{What the record establishes}
+\label{sec:27-record}
+
+The collapse record is the most precisely measured failure in this part, and
+it is the one whose conditions are known. Shumailov, Shumaylov, Zhao,
+Papernot, Anderson and Gal report it in \emph{Nature} 631, 755-759 (24 July
+2024), DOI 10.1038/s41586-024-07566-y, under a title that states the finding
+without qualification: models collapse when trained on recursively generated
+data. The claim is about training on recursively generated data. It is not a
+claim that all self-training collapses, and the paper's own experiments
+include a regime in which it does not; the distinction is taken up again at
+the end of this section.
+
+The finding is that the indiscriminate use of model-generated content in
+training causes irreversible defects in the resulting models, in which the
+tails of the original content distribution disappear. The effect is not a
+property of one architecture: the paper demonstrates it for language models
+and for variational autoencoders and Gaussian mixture models. The mechanism
+is described as a feedback loop. Data are sampled from a trained model, the
+sampled data are added to the training set, and the next model is trained on
+the combination. The sampled data pollute the training set of the next
+generation, the next model is trained on polluted data, and it therefore
+mis-perceives reality.
+
+The paper distinguishes two regimes. In early collapse the model begins
+losing information about the tails of the distribution, which is where rare
+but consequential events live. In late collapse the model converges to a
+distribution with little resemblance to the original one and with
+substantially reduced variance. The distinction matters for the reader who
+wants to know what to watch for: the first regime is invisible in the mean
+performance and visible only in the tails.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_collapse.pdf}
+\caption{The collapse curve of recursively generated data.}
+\label{fig:collapse}
+\end{figure}
+
+\section{Three errors, compounding}
+\label{sec:27-errors}
+
+The paper attributes the drift to three sources of error that compound across
+generations, and the attribution is worth keeping because it tells a designer
+which of the three a proposed safeguard addresses.
+
+The first is statistical approximation error, and it is the primary one. It
+arises because the number of samples is finite, and it disappears as the
+number of samples tends to infinity. There is a non-zero probability that
+information is lost at every step of resampling, so the loss accumulates
+over generations rather than averaging out. The second is functional
+expressivity error, which arises from the limited expressive power of the
+approximator: a neural network is only a universal approximator as its size
+goes to infinity, so it can put non-zero likelihood outside the support of
+the original distribution or zero likelihood inside it. The third is
+functional approximation error, which arises from the limitations of the
+learning procedure itself, such as the structural bias of stochastic
+gradient descent or the choice of objective.
+
+The paper is careful about the direction of each contribution. More
+approximation power is double-edged: better expressiveness may counteract
+statistical noise, but it may equally compound it. The common case is a
+cascade in which individual inaccuracies combine so that the overall error
+grows. One concrete mechanism the paper describes is overfitting the density
+model, which causes a model to extrapolate incorrectly and assign
+high-density regions to low-density regions outside the support of the
+training set; those regions are then sampled with arbitrary frequency.
+
+\section{The mathematical form}
+\label{sec:27-math}
+
+The paper gives a clean formalisation of the process, and it is worth
+reproducing because it identifies the parameter that a safeguard has to
+control.
+
+Write the dataset at generation $i$ as $D^{(i)}$, comprising independent and
+identically distributed random variables with distribution $p^{(i)}$. Going
+from generation $i$ to generation $i+1$, the goal is to estimate the
+distribution of the samples in $D^{(i)}$ with an approximation, which the
+paper denotes by the star: the functional approximation step is
+$p^{\ast(i+1)} = F_{\theta}\bigl(p^{(i)}\bigr)$ for the model with
+parameters $\theta$. The dataset $D^{(i+1)}$ is then drawn by sampling from
+\[
+  p^{(i+1)} = \alpha^{(i)} p^{\ast(i+1)} + \beta^{(i)} p^{(i)}
+  + \gamma^{(i)} p^{(0)},
+\]
+where the three coefficients are non-negative and sum to one. They are the
+proportions of the new training data drawn from the new model, from the
+previous generation, and from the original distribution. The theory in the
+paper treats the case $\beta^{(i)} = \gamma^{(i)} = 0$, so that only the new
+model's own output is used, while the numerical experiments use more
+realistic mixtures. The coefficient $\gamma^{(i)}$ is the book's central
+parameter in a different costume: it is the fraction of the training data
+that never came from a model at all.
+
+In the discrete case with an exact approximation, the tails begin to
+disappear first. A state of probability $q \leq 1/M$, where $M$ is the
+sample size, is expected to appear fewer than once in a sample, so it is
+lost with probability $1-q$. Treating the generations as a Markov chain, the
+paper notes that a state whose samples all share one value maps to a delta
+function at the next generation, and that the only absorbing states are the
+delta functions. The chain therefore converges, with probability one, to a
+constant state, having lost the original distribution.
+
+The multidimensional Gaussian case is the one that carries the theorem. The
+generations are fitted recursively using the unbiased sample mean and
+variance estimators of the previous generation, with a fixed sample size.
+Then the Wasserstein-2 distance between the true distribution and its
+approximation at generation $n$ tends to infinity in expectation, and the
+approximation's own covariance tends to zero almost surely as the number of
+generations increases. In the paper's words, the $n$th generation
+approximation diverges arbitrarily far from the original one and also
+collapses to zero variance, with probability one. That is late collapse, and
+it is a statement about a limit; the experiments are finite, and the paper
+is explicit that complete collapse may or may not occur after a small
+number of steps.
+
+\section{The conditions under which it happens}
+\label{sec:27-conditions}
+
+The paper's own language is precise about this, and the precision is the
+chapter's point. The finding is about \emph{indiscriminate} use of
+model-generated content, and the paper reports two regimes that behave
+differently.
+
+In the first regime the model is trained for several epochs starting from the
+original dataset, with no original data retained for the subsequent runs.
+The paper finds that training with generated data does allow the model to
+adapt to the underlying task, with some loss of performance, and that model
+collapse occurs over the generations. In the second regime the model is
+trained for ten epochs with a random ten per cent of the original data
+points sampled at each new generation. There the preservation of the original
+data allows better fine-tuning and leads to only minor degradation of
+performance. The conclusion the paper draws is about sustaining learning over
+a long period: access to the original data source must be preserved, and
+further data not generated by language models must remain available over
+time.
+
+This is the finding that keeps the book honest, and it needs to be stated
+plainly: model collapse is not a law. It is a conditional outcome. The
+condition is that the training distribution is dominated by model-generated
+data and the original distribution is not retained. A loop that keeps a fixed
+fraction of non-recursive data is not in the regime the theorem analyses, and
+the experiments in that regime do not collapse in the way the pure-recursion
+theory says they should. What the theorem shows is that the pure-recursion
+regime is a trap, and what the experiments show is that the trap can be
+avoided by construction.
+
+Two further findings bear on the design. Fine-tuning does not curb the
+effect: models that are fine-tuned rather than trained from scratch are also
+vulnerable, which matters because fine-tuning is the cheap way to run a loop.
+And the failure is not an artefact of repetition: when the models are
+explicitly encouraged to produce non-repeating sequences, they produce
+lower-scoring continuations to avoid the repeats, and the consequent models
+perform even worse.
+
+\section{Provenance, and why it is an audit problem}
+\label{sec:27-provenance}
+
+The paper draws a conclusion that reaches beyond the laboratory. It notes
+that training on samples from another generative model can induce a
+distribution shift which, over time, causes model collapse, and that this
+in turn causes the model to mis-perceive the underlying learning task. It
+then names the difficulty of sustaining learning over a long period, and
+the difficulty is a provenance problem: to keep learning from human-made
+data, a builder has to know which data are human-made, and the paper is
+explicit that it is unclear how content generated by language models can be
+tracked at scale. It offers community-wide coordination as one option.
+
+That is a distributed-systems problem dressed as a data problem, and it is
+the point at which this failure reaches the book's own scope. A corpus whose
+provenance is unknown is a corpus whose recursive fraction is unknown, and
+the recursive fraction is the parameter that decides whether collapse
+occurs. The Model Openness Framework (arXiv:2403.13784) is the instrument this
+book uses for the adjacent question of whether a model's inputs and code are
+published at all; a Class~I Open Science Model publishes its training data, so the fraction of
+that data which is recursively generated is a quantity a third party can
+compute rather than a quantity the provider asserts. The claim here is not
+that closed models collapse and open models do not. It is that a
+proportion which decides whether a loop degrades cannot be checked by
+anybody outside the organisation running it.
+
+\section{What the failure requires of a design}
+\label{sec:27-requirement}
+
+The design requirement follows from the parameter. A loop's training data
+must include a fixed, non-recursive, externally sourced component that does
+not shrink as the loop runs, and the requirement is a precondition of the
+loop rather than an optimisation within it: a loop that treats its own output
+as its curriculum has already lost the ground it stands on. The corpus of
+the reference implementation in Part VII is therefore generated by a
+deterministic pipeline outside the loop, with a fixed train and hold-out
+split, and the loop's own candidates are additions to that corpus rather
+than replacements for it.
+
+Two further requirements follow. The fraction of non-recursive data must be
+measurable and recorded, because a safeguard that cannot be checked is a
+claim rather than a safeguard. And the tails must be monitored separately
+from the mean: the early regime of collapse is invisible to average
+performance, so a check on average performance is not a check on collapse.
+A hold-out split drawn from the original distribution and never trained on
+is the cheap instrument, and it is the same instrument that the drift
+monitor of Chapter \ref{ch:37} uses, applied to the data rather than to
+the policy.
+
+\begin{keytakeaways}
+\item Shumailov and colleagues (\emph{Nature} 631, 755-759, 24 July 2024)
+show that training on recursively generated data causes irreversible defects
+in which the tails of the original distribution disappear.
+\item Three errors compound across generations: statistical approximation
+error, which is primary; functional expressivity error; and functional
+approximation error. More approximation power is double-edged.
+\item The sampling step mixes three sources, and the fraction $\gamma^{(i)}$
+of data that never came from a model is the parameter that decides whether
+collapse occurs.
+\item In the pure-recursion regime the theory says the approximation
+diverges arbitrarily far from the original and collapses to zero variance
+with probability one.
+\item The finding is conditional, not a law: retaining a fixed fraction of
+the original data keeps the models in a regime where degradation is minor.
+\end{keytakeaways}
+
+\begin{commonmyths}
+\item The myth is that self-training always collapses. The paper's claim is
+about training on recursively generated data, and its experiments include a
+regime in which retaining original data prevents collapse. The failure needs
+the recursion to be the only source of the training distribution.
+\item The myth is that the problem is the loss of accuracy in the mean.
+The first regime of collapse is precisely a problem that does not show up in
+the mean, because the tails are what go. A monitor that watches average
+performance watches the wrong thing.
+\item The myth is that fine-tuning is the cautious option. Fine-tuned models
+are at least as susceptible to collapse as models trained from scratch, and
+fine-tuning is the cheapest way to run a loop at all.
+\end{commonmyths}

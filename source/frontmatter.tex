@@ -1,0 +1,270 @@
+% =====================================================================
+%  The Bounded Loop
+%  Front matter: half-title, title page, copyright, dedication, epigraph,
+%  contents, figures, tables, preface, how to use.
+% =====================================================================
+
+% ---- Half-title ---------------------------------------------------------
+\pagestyle{plain}
+\clearpage
+\thispagestyle{empty}
+\vspace*{1.15in}
+{\sffamily\fontsize{22}{26}\selectfont\color{txt}\bookTitle\par}
+\vspace{10pt}
+{\sffamily\fontsize{11}{14}\selectfont\color{txtdim}\bookSubtitle\par}
+\vfill
+{\sffamily\small\color{txtdim}\bookAuthor\par}
+\vspace{6pt}
+{\sffamily\small\color{txtdim}\bookImprint\par}
+\clearpage
+
+% ---- Title page ---------------------------------------------------------
+\clearpage
+\thispagestyle{empty}
+\vspace*{0.62in}
+{\sffamily\fontsize{26}{30}\selectfont\bfseries\color{txt}\raggedright
+\hyphenpenalty=10000\exhyphenpenalty=10000\bookTitle\par}
+\vspace{12pt}
+{\sffamily\fontsize{12}{16}\selectfont\color{accent}\bookSubtitle\par}
+\vspace{22pt}
+\noindent{\color{accent}\rule{\textwidth}{1.8pt}}\par
+\vspace{18pt}
+{\sffamily\large\color{txt}\bookAuthor\par}
+\vspace{6pt}
+{\sffamily\small\color{accent}On self-improvement, and on the boundary that keeps
+it a tool rather than a runaway\par}
+\vspace{8pt}
+{\sffamily\color{txtdim}\bookImprint, publisher\par}
+\vspace{4pt}
+{\sffamily\color{txtdim}\bookEdition\par}
+\vspace{18pt}
+{\sffamily\small\color{txtdim}
+Facts current as of \bookFactsDate.\par}
+\vfill
+\clearpage
+
+% ---- Copyright page -----------------------------------------------------
+\clearpage
+\thispagestyle{plain}
+\noindent{\sffamily\bfseries\color{txt}\bookTitle}\par
+\noindent{\sffamily\small\color{txtdim}\bookSubtitle}\par
+\vspace{14pt}
+\noindent\rule{\textwidth}{0.4pt}\par
+\vspace{14pt}
+\noindent{\color{txtdim}
+Copyright \textcopyright\ \bookCopyright\ \bookAuthor. All rights reserved.\par}
+\vspace{10pt}
+\noindent{\color{txtdim}
+\bookImprint, publisher.\par}
+\vspace{4pt}
+\noindent{\color{txtdim}
+Edition: \bookEdition.\par}
+\vspace{10pt}
+\noindent{\color{txtdim}
+Subject headings: Artificial intelligence; Machine learning; Self-improvement;
+Model evaluation; Reproducibility; Software provenance; Computer security;
+Cryptography; Post-quantum cryptography.\par}
+\vspace{10pt}
+\noindent{\color{txtdim}
+Licence. This work is published under the Apache License, Version 2.0. The complete
+licence text is available at apache.org/licenses/LICENSE-2.0 and is included in the
+source repository. The book may be copied, modified and redistributed, including
+for commercial purposes, provided that this notice and the attribution required by
+the licence are retained.\par}
+\vspace{10pt}
+\noindent{\color{txtdim}
+DOI: \bookDOI.\par}
+\vspace{10pt}
+\noindent{\color{txtdim}
+ISBN: 978-1-0000-0000-0 (placeholder; to be assigned on publication).\par}
+\vspace{10pt}
+\noindent{\color{txtdim}
+Source code. The sources of this book, the reference implementation it
+specifies, the build scripts, the research ledger and the scripts that compute
+every figure are published together at\par}
+\vspace{2pt}
+\noindent{\footnotesize\texttt{\bookRepository}}\par
+\vspace{10pt}
+\noindent{\color{txtdim}
+Attribution. The results this book reports are the published results of the
+researchers whose papers it cites, and each is traced to its primary record in
+the ledger in the source repository. The reference implementation in Part~VII
+is the author's, and the independent implementation it is validated against is
+a separate maintained library used as an oracle. This book reads that work,
+reproduces what it can reproduce, and reports what it establishes and what it
+does not.\par}
+\vspace{10pt}
+\noindent{\color{txtdim}
+Disclaimer. This book is about protocol design and engineering decisions. It is
+not legal advice, and it is not a compliance plan. The reference
+implementation is written for clarity and for auditability, and it is not a
+production machine-learning system: it trains small models on small data, it
+makes no constant-time or side-channel claims, and it is not a substitute for
+a vetted training stack.\par}
+\vspace{10pt}
+\noindent{\color{txtdim}
+Scope. This book states a safety argument for recursive self-improvement in
+\emph{open models} --- models whose training data, training code and weights
+are published, so that a third party can in principle re-derive the training
+run and audit it. For models whose training data and code are withheld, the
+argument cannot be checked by anyone outside the provider. That is a statement
+about auditability, not about the safety of any particular closed model, and
+nothing in this book should be read as a claim that any closed model is
+unsafe.\par}
+\vspace{10pt}
+\noindent{\color{txtdim}
+Facts current as of \bookFactsDate. Statements that are likely to change --- the
+standards, the errata, the published results and the state of practice --- are
+date-stamped where they appear. Nothing in this book should be read as a
+statement about events after that date.\par}
+\vspace{8pt}
+\noindent{\color{accent}\rule{\textwidth}{0.4pt}}\par
+\vspace{8pt}
+\clearpage
+
+% ---- Public content notice ---------------------------------------------
+\clearpage
+\thispagestyle{empty}
+\begin{notice}{Public content notice}
+This book is about artificial intelligence, about self-improvement, and about
+the decisions an organisation has to make about what it is willing to run. It
+is published in full, in public, and in the open.
+
+Every fact in it comes from a public source: a paper or preprint with a public
+identifier, a specification published by the Linux Foundation for AI \& Data
+Foundation, an arXiv record, or the reference implementation published with
+this book. Nothing here is classified, restricted, or derived from any
+non-public material.
+
+The material it reports is defensive in character. Self-improvement research
+is published precisely so that it can be examined, criticised and improved
+upon. The book's purpose is to help people build a bounded loop that they can
+still reason about, and to be honest about where the boundary of that claim
+lies.
+\end{notice}
+\clearpage
+
+% ---- Dedication ---------------------------------------------------------
+\clearpage
+\thispagestyle{empty}
+\vspace*{1.6in}
+{\sffamily\large\color{txtdim}
+To the people who publish their weights, their data and their code,\par}
+\vspace{6pt}
+{\sffamily\large\color{txtdim}
+and so make it possible for anyone to check.\par}
+\clearpage
+
+% ---- Epigraph ------------------------------------------------------------
+% The epigraph is left empty on purpose. It will be filled with a quotation
+% that has been checked against the primary record it comes from, and not
+% before.
+\clearpage
+\thispagestyle{empty}
+\vspace*{1.25in}
+\clearpage
+
+% ---- Contents -----------------------------------------------------------
+\clearpage
+\thispagestyle{plain}
+\tableofcontents
+\clearpage
+
+% ---- List of figures ----------------------------------------------------
+\clearpage
+\thispagestyle{plain}
+\listoffigures
+\clearpage
+
+% ---- List of tables -----------------------------------------------------
+\clearpage
+\thispagestyle{plain}
+\listoftables
+\clearpage
+
+% ---- Preface ------------------------------------------------------------
+\chapter*{Preface}
+\addcontentsline{toc}{chapter}{Preface}
+\markboth{Preface}{Preface}
+
+There is a great deal of talk about self-improving artificial intelligence,
+and very little of it is about anything that can be checked. The talk has been
+sold in two directions at once: there are people who want a system that
+rewrites itself until it is brilliant, and there are people who want you to
+believe that such a thing must be stopped, and who have a commercial interest
+in your believing it. Both of them benefit from the same obscurity.
+
+This book is written against that obscurity. It states what recursive
+self-improvement is, precisely enough that a reader can tell a loop from a
+marketing word. It reports what has actually been done, with every number
+traced to a paper and every identifier checked against the primary record,
+including the ones that turned out not to exist. It then takes the failures
+seriously, because they are the informative half, and derives from them the
+safeguards that a loop must have if it is to be run at all.
+
+The central claim is narrow, and the book is careful about it. A
+self-improvement loop can be made \emph{bounded}, \emph{auditable} and
+\emph{reversible}. Those three properties are obtainable: a fixed verifier
+the loop cannot write, a budget it cannot raise, an invariant set that must
+hold across every accepted change, a checkpoint to return to, and a log a
+third party can replay. What is not obtainable is safety in the strong sense,
+and the book says so where a reader would expect it to say otherwise,
+because the loop's competence grows while the objective stays where the
+designer put it.
+
+There is a second claim, and it is about scope rather than about safety. The
+safeguards in this book can only be checked by somebody outside the
+organisation running the loop, and that requires the model underneath it to be
+inspectable. A model whose training data and training code are published can
+be audited, and a loop built on it can be audited with it. A model whose
+training data and code are withheld cannot be audited by anyone outside the
+provider, so a safety argument about a self-improvement loop built on one is
+not a safety argument; it is a statement. This book is about the models for
+which the argument can be made.
+
+It then implements the thing. The reference implementation in Part~VII is
+end to end and in one file: its own data, its own model written from the
+forward pass up, its own training, its own evaluation, the loop, the
+safeguards, and the log. Every safeguard is then broken on purpose, and the
+finding that results is closed by a correction and held closed by a regression
+test. An implementation of a safety argument that has never been broken is
+not a safety argument.
+
+Two things this book will not do, stated here so that a reader can hold it to
+them.
+
+\textbf{It will not call a search loop a singularity.} A system that improves
+itself against a fixed verifier is doing something real and interesting. It is
+not an intelligence explosion, and the book does not use the phrase as though
+it were.
+
+\textbf{It will not claim that closed models are dangerous.} What it claims is
+that they cannot be audited from outside. Those are different claims, and only
+one of them is supported by anything this book can cite.
+
+% ---- How to Use This Book ------------------------------------------------
+\chapter*{How to Use This Book}
+\addcontentsline{toc}{chapter}{How to Use This Book}
+\markboth{How to Use This Book}{How to Use This Book}
+
+\begin{description}[style=nextline,leftmargin=0pt,labelwidth=0pt,
+  labelsep=0pt,font=\sffamily\bfseries\small,itemsep=6pt]
+
+\item[\textbf{If you want to know what recursive self-improvement is.}]
+Part~I. What the words mean, what they do not mean, and what has to be
+published before any of it can be checked.
+
+\item[\textbf{If you want to know whether it works.}]
+Part~IV. The record, the negative results, and the claims a reader should
+refuse.
+
+\item[\textbf{If you want to know how to keep it from going wrong.}]
+Part~VI. Every safeguard answers a specific failure from Part~V, and the
+chapter order is the order of the failure it answers.
+
+\item[\textbf{If you are going to build one.}]
+Part~VII, and the end-to-end implementation with it.
+
+\item[\textbf{If you want the formal ground.}]
+Part~II. Fixed points, the Godel machine, and the bottleneck.
+\end{description}

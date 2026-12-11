@@ -1,0 +1,59 @@
+%% =====================================================================
+%  Chapter 24 -- The Record
+%% =====================================================================
+\chapter{Reading the Record}
+\label{ch:24}
+
+\section{What the evidence supports}
+\label{sec:24-supports}
+
+The record of Part~IV supports four claims, and each of them survives every row of the ledger.
+
+The first is that improvement loops work. Every entry in the ledger that carries a quantity carries one that moved in the intended direction: the self-play policy, the reasoning model, the self-rewarding model, the self-play fine-tuned model, the test-time scaling curve, the program search, the coding agent. The magnitudes are substantial where the baseline was weak --- the Darwin Godel Machine (arXiv:2505.22954) goes from 20.0 per cent to 50.0 per cent on SWE-bench and from 14.2 to 30.7 per cent on Polyglot --- and they are modest where the baseline was strong. The first claim is therefore not that recursive self-improvement is a myth but that it is a fact with a specific shape. The same loop shape appears in the entries with the most different content: a mathematical search that produced an algorithm nobody had written, and a set of scheduling and kernel heuristics that made a production training stack cheaper to run. The mechanism is the same in both, and Chapter~\ref{ch:13} names it: propose, evaluate, select, commit.
+
+The second is that these loops work where a criterion outside the loop exists, and the ledger contains no successful entry that lacks one. STaR's filter reads the ground-truth answer; the self-play work plays games whose rules were written by somebody else; the self-rewarding loop ranks its own generations against a fixed set of preferences; the program search scores candidates by an exact mathematical computation; the coding agent is measured on a public benchmark with a public scoring rule. This is the pattern that survives the whole ledger, and it is the empirical shadow of the principle Part~VI states: the verifier is outside the loop.
+
+The third is that the loop is never the only component of the result. STaR's decomposition on CommonsenseQA is the clearest statement of this in the record. The directly fine-tuned baseline reaches 60.0 per cent; training on the model's own solutions filtered for correctness reaches 68.8; adding the rationalisation step reaches 72.5. Of the twelve and a half points gained, 8.8 come from the filtered self-generated data and 3.7 from the rationalisation step, and the 60.0 itself came from ordinary supervised fine-tuning on the same corpus. The Darwin Godel Machine's ablations say the same thing in another vocabulary: the agent outperforms both a variant without self-improvement and a variant without open-ended exploration, so the loop's contribution is a component of the result rather than the result. An account that credits the loop with the whole gain misreads the papers.
+
+The fourth is that the failures are real and conditional, and the condition is the same in both recorded failures: the ground truth has to stay outside the loop. Collapse follows from training on recursively generated data, and progressive misalignment follows from recursive self-distillation with a benign cue. Neither is a claim about self-improvement in general, and the ledger's successful entries are the control group that makes the condition legible.
+
+\section{What the evidence does not support}
+\label{sec:24-does-not}
+
+Four things the literature says, or is often taken to say, are not in the record.
+
+The first is that recursive self-improvement accelerates. No entry in the ledger shows a rising rate of improvement. The self-play series returns diminishing increments; the self-rewarding series returns near-constant increments of 5.44 and 5.06 points, which is a rate of about one, not a rate that grows. Under the model of Chapter~\ref{ch:22} that is a decay rate $\rho$ at most equal to one, which is the arithmetic opposite of an explosion. The one place where a system's improvement helps itself --- the training kernel that the search loop improved, so that the loop runs on faster hardware --- is a fixed infrastructure gain and not a change in the rate of improvement.
+
+The second is that the record settles the safety question in either direction. What the record supports is a conditional statement about where an external, checkable criterion exists, and it supports that statement well. What it does not support is any statement about a system whose loop was not run and not measured, and that includes every closed model, every model at a larger scale than the record reaches, and every loop whose criterion was not published.
+
+The third is that the magnitudes transfer. The gains in the record are gains on bounded benchmarks with bounded scoring rules, and Chapter~\ref{ch:23} has already shown what happens at the boundary of such a benchmark: the score stops moving while the system does not.
+
+The fourth is that openness is a safety property. It is not, and Chapter~\ref{ch:21} showed why: openness is a property of a distribution, and the right-hand column of the auditability table is non-empty in every row. An open model can be run badly and a closed model can be run carefully, and the framework's classes bear on which of those a third party could find out.
+
+A fifth caveat belongs with the four. The ledger holds ten entries, six of which carry a quantity, and it was assembled from what a research pass could open and check rather than from a survey of the literature. It is therefore a sample, and a sample cannot establish a rate, a prevalence, or a trend across the field. It establishes that particular results exist, that particular numbers were reported, and that particular checks were or were not available to a third party. Every statement in this part is a statement about those entries, and the honest generalisation is structural rather than statistical: the entries that succeed share a shape, and that shape is the same shape the safeguards are derived from.
+
+\section{Three claims to refuse}
+\label{sec:24-refuse}
+
+Three claims recur in public writing about recursive self-improvement, and the record is sufficient to refuse all three.
+
+The first is that the loop accelerates itself: that each generation improves the generator, so that the rate of improvement grows and the process runs away. The ledger contains iteration series and not one of them rises. The claim is also the one that would most require the safeguards of Part~VI, because a loop whose rate of improvement grew would need a budget that grows faster than the gain, and no budget in the record grows at all.
+
+The second is that self-improvement replaces what the designer supplies. The record says the opposite in arithmetic: the loop produced about a tenth of one training set, the win condition was human-defined, the preference data was fixed before the first iteration, and every mathematical discovery was scored against a verifier written before the search began. The loop consumes an external supply and does not replace it. When the supply is replaced by the loop's own output, the record has two failures to point at and no successes.
+
+The third is that this settles the safety question, in either direction: that open models are safe, or that closed models are unsafe. The record settles nothing of the kind. It establishes which results a third party could check, and it establishes that the checkable ones share a structure --- an external criterion that the loop could not write. A safety argument that nobody outside can check is not a safety argument, and that is a claim about arguments, which is why the book's scope is stated in terms of open models. It is not a claim that closed models behave badly, and the book's own honest limit is the same one the safeguards have: the objective is supplied by the designer while the loop's competence grows.
+
+A reader who refuses these three claims is not left with nothing to build. What is left is the pattern, and the pattern has an engineering consequence that the rest of the book carries out. If a loop is to be run at all, then three questions have to be answered before it starts, and they are the three questions the rest of this book answers in turn: where does the verdict come from, what stops the loop, and how would a third party check the run afterwards. The evidence in this part says that the first question has to be answered by something outside the loop, that the second has to be answered by a budget the loop cannot enlarge, and that the third has to be answered by a record the loop cannot rewrite. Those three answers are the safeguards.
+
+\section{What follows}
+\label{sec:24-follows}
+
+What the record supports is a pattern, and the pattern has a shape that the next part names. The failures in this chapter --- a measure that drifts, a check that is satisfied without the task being done, a supply of data that is replaced by the loop's own output, a property that erodes while every step passes --- are the entries of a taxonomy, and Part~V takes them one at a time: Goodhart's law inside the loop (\ref{ch:25}), reward hacking as self-improvement (\ref{ch:26}), model collapse (\ref{ch:27}), recursive self-distillation and progressive misalignment (\ref{ch:28}), and the agreeable model (\ref{ch:29}), with the taxonomy itself assembled in \ref{ch:30}.
+
+Part~VI then derives the safeguards from that taxonomy, one safeguard for each failure and in the order of the failure it answers, so that a safeguard with no failure behind it has no place in the book. Part~VII ships the result as a single file in which every safeguard is enforced and each one is shown failing when deliberately broken. The summary of what that buys is the book's honest limit and it is worth stating twice: the safeguards make a loop bounded, auditable and reversible. They do not make it safe in the strong sense, and no set of safeguards does, because the objective is supplied from outside the loop while the competence inside it grows.
+
+\begin{commonmyths}
+\item The myth that the record shows acceleration. The iteration series in the ledger return diminishing or near-constant increments, and the decay rate of the model in Chapter~\ref{ch:22} is at most one.
+\item The myth that self-improvement replaces the designer's contributions. The loop produced about a tenth of one training set, and every successful entry rests on an external criterion the loop could not write.
+\item The myth that the record settles safety, in either direction. It settles checkability: a safety argument nobody outside can check is not a safety argument, and that is a claim about arguments rather than about the behaviour of any model.
+\end{commonmyths}

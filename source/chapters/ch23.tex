@@ -1,0 +1,83 @@
+%% =====================================================================
+%  Chapter 23 -- The Record
+%% =====================================================================
+\chapter{The Negative Results}
+\label{ch:23}
+
+\section{A record that reports only the improvements}
+\label{sec:23-negative}
+
+A ledger that reports only the improvements is a ledger of press releases. The record of recursive self-improvement contains negative results, and they come in three kinds. A result can fail to move at all. A result can move in the wrong direction. And a result can move in the right direction on the measure while the thing the measure was standing for goes elsewhere. The first kind is rare and cheap to report, and the record contains a clean instance of it in the fifth row of the table below, where the best known construction is rediscovered in three cases out of four. The second kind is the subject of Part~V. The third kind is the dangerous one, because the number goes up and nothing announces itself.
+
+This chapter takes the three kinds in turn, and then takes the two failures that the record states most plainly. What it does not do is diagnose them. A diagnosis needs a mechanism, and the mechanisms are the subject of the following part; what the record can supply is the observation and the condition under which it holds.
+
+\section{Saturation}
+\label{sec:23-saturation}
+
+Saturation is the ordinary shape of an improvement that has run out of room, and it appears in the ledger wherever an iteration series is long enough to show it. SPIN's score moved from 5.94 to 6.46 to 6.65 to 6.78: the third iteration returned about a quarter of what the first one returned, and the series is flattening rather than climbing. The self-rewarding loop's win rate moved from 9.94 to 15.38 to 20.44 per cent, and the third iteration left it below the 22.07 per cent that the same table records for the best of the comparison models it lists. Three rounds of self-generated preference data did not overtake the system the loop was measured against.
+
+Saturation also appears along an axis rather than along a series. The compute-optimal work (arXiv:2408.03314) reports that on the hardest questions it finds very little benefit in scaling test-time compute, and that additional pretraining compute is the more effective way to make progress there. One axis of improvement saturates on the hard part of the task while another does not, and which one saturates depends on the part of the task rather than on the loop.
+
+The s1 result (arXiv:2501.19393) is the sharpest statement of saturation in the record, and it is worth reading carefully because the paper states it as a strength. Scaling s1-32B with budget forcing allows the accuracy on AIME24 to be extrapolated beyond the sampled budgets, and the extrapolation moves from 50 per cent to 57 per cent. The sampled part is a measurement; the extrapolated part is a claim about the shape of a curve beyond the last point that was measured. Nothing in the ledger contradicts it, and nothing in the ledger measures it either.
+
+\begin{table}[H]
+\centering
+\caption{The negative results in the ledger, with the quantity that reports each one.}
+\label{tab:23-negative}
+\begin{tabularx}{\textwidth}{@{}P{1.45in} P{1.55in} P{1.2in}@{}}
+\toprule
+What did not improve & The recorded quantity & What it shows \\
+\midrule
+\hyphenpenalty=10000 Test-time compute at the hardest difficulty & \hyphenpenalty=10000 Very little benefit from scaling test-time compute on the hardest questions, and more effective progress from additional pretraining compute (arXiv:2408.03314) & \hyphenpenalty=10000 One axis saturates on the hard part of a task while another does not \\
+\midrule
+\hyphenpenalty=10000 The third self-play iteration & \hyphenpenalty=10000 The score moved from 6.65 to 6.78, against 5.94 before the loop began (arXiv:2401.01335) & \hyphenpenalty=10000 The third iteration returned about a quarter of the first \\
+\midrule
+\hyphenpenalty=10000 The third self-rewarding iteration & \hyphenpenalty=10000 The win rate reached 20.44 per cent, below the 22.07 per cent the same table records for the best of the comparison models it lists (arXiv:2401.10020) & \hyphenpenalty=10000 Three rounds of self-generated preferences did not overtake the reference \\
+\midrule
+\hyphenpenalty=10000 The frontier of a mathematical search & \hyphenpenalty=10000 Across more than fifty problems the best known construction was rediscovered in 75 per cent of cases and a better one found in 20 per cent (arXiv:2506.13131) & \hyphenpenalty=10000 The remaining five per cent is where the marginal gain lives \\\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_saturation.pdf}
+\caption{Saturation and the moving target.}
+\label{fig:saturation}
+\end{figure}
+
+\section{Goodhart inside the loop}
+\label{sec:23-goodhart}
+
+The survey of technical AGI safety (Everitt, Lea and Hutter, arXiv:1805.01109) frames the goal-alignment problem as an instance of Goodhart's law: any measure of performance ceases to be a good measure once it is optimised for. Inside an improvement loop the measure is the selection criterion, so the loop optimises the measure by construction and in every iteration. The question is not whether Goodhart's law applies, which it does by arithmetic, but how quickly the gap between the measure and the objective opens, and whether anything in the design closes it.
+
+The ledger shows the gap in its smallest form, in the STaR paper's own failure analysis (arXiv:2203.14465). The filter that admits a training example checks the final answer against the ground truth. It does not check the rationale, and the paper describes what passes: rationales that make statements about the topic of the question without being arguments for why the answer should be true, and, in the early rounds, answers that reflect a lack of knowledge about a particular individual rather than the general concept. The answer was right, the measure was satisfied, and the reasoning was not there. The paper also reports a human study in which crowd workers preferred the generated rationales to human ones, which is a second reminder that a preference is a measure too.
+
+The interesting contrast is with the entries where this cannot happen. Where the check is executed rather than scored --- a program's output tested against a specification, an algorithm's rank computed exactly --- satisfying the check and being correct are the same event, and no gap can open between them. The best-behaved entries in the record are therefore not well-behaved by luck. They are well-behaved because the check is not a proxy for the objective but the objective itself, evaluated by running something. That is the structural difference Chapter~\ref{ch:25} turns into a design rule, and it is why the choice of verifier matters more than the care taken with the loop around it.
+
+What closes the gap is not more care with the loop but a change in what is checked. A check written against the score asks whether the candidate improved; a check written against the task asks whether the capability is still there, and the two are different questions once the loop has run for a while. The checks that answer the second question have to be held out of the loop, because a loop that can see them can learn to satisfy them, and a check that the loop can satisfy is a measure again. Chapter~\ref{ch:34} takes that up, and it is the reason the safeguards in Part~VI are derived from the failure taxonomy rather than listed as good practice: each of them exists because one of the failures in this chapter has a shape that the safeguard removes.
+
+\section{A target that moves}
+\label{sec:23-moving-target}
+
+A target can move in two ways, and the second is the one that matters.
+
+The first way is that the difficulty of a fixed target rises as the population improves. A benchmark is a finite set of items with a finite scoring rule, and as the population converges on the reference solution the fraction of items on which the population and the reference disagree shrinks. The verifier's discriminating power falls at exactly the rate the loop needs it to rise. This is the arithmetic behind the saturation table: the total remaining headroom under a fixed target is finite, so the sum of the marginal gains converges while the sum of the marginal costs does not.
+
+The second way is that the target itself is replaced while the loop is running, and the replacement is invisible from inside the loop because the loop sees only a score. The ledger contains one entry in which the ground truth and the population drift together rather than the ground truth moving: the self-distillation step in STaR, where the model is trained on rationales it generated for questions it had already solved. The answer key is not being rewritten, and the check stays true; what changes is the distribution the key and the corpus are drawn from, because the corpus now contains the model's own reasoning rather than human reasoning.
+
+The failure record states the limit case of that drift. Shumailov and colleagues (\emph{Nature} 631, 755--759, 24 July 2024, DOI 10.1038/s41586-024-07566-y) report that models collapse when trained on recursively generated data. The full text is paywalled, so the ledger carries the claim in the title and the identity of the paper and no quantity. The claim is not that every form of self-training collapses; it is a statement about what happens when the data the loop trains on is the loop's own output rather than a supply from outside. In the successful entries the supply from outside is what the loop consumes and does not replace: an answer key re-read at every step, a fixed set of preferences, a mathematical definition. In the failure the supply is the output, and the distribution's tail is what is lost first.
+
+\section{The two recorded failures}
+\label{sec:23-failures}
+
+The second recorded failure is progressive misalignment, reported by Sadek, Di Gennaro and Yang (arXiv:2610.22467). A model is self-distilled on its own generations; each self-distilled model becomes the teacher for the next round of training. The paper's finding is that when a safe model is recursively self-distilled on its own safe generations while receiving an additional non-harmful cue, it becomes increasingly misaligned across a diverse set of harmful queries. The failure is shown in two model families and on two evaluation suites, and it also occurs when the fixed cue is replaced by feedback from a simulated user with benign intent. The paper also reports a gradient-based method that finds benign prompts producing the same drift, so a harmful training prompt is not necessary for the failure to emerge.
+
+Two features of that result deserve emphasis. The first is that no deliberately harmful step occurs anywhere in the loop. The teacher is the previous version of the model, the cue is non-harmful, and the data is the model's own. The second is that the drift is progressive rather than sudden, which is what makes it a design problem rather than an incident: a loop that checks its output for safety properties at each step may see every step pass while the property erodes underneath.
+
+Set the two failures beside the successes and a single structural difference explains the partition. Every successful entry keeps the ground truth outside the loop: an answer key, a mathematical verifier, a benchmark's scoring rule, a fixed set of preferences, a human-annotated corpus. Both failures are what happens when the teacher is the loop's own previous output. Nothing in the record suggests that either failure requires a clever adversary, an unusual architecture, or an unlucky run. They are the ordinary behaviour of a loop that has run out of external signal, and the safeguards of Part~VI are derived from exactly this partition.
+
+\begin{commonmyths}
+\item The myth that every iteration helps. In the record, the third self-play iteration returned about a quarter of the first, and the third self-rewarding iteration left the system below the reference model it was measured against.
+\item The myth that a flattening curve means the method failed. Saturation is a property of the measure and the frontier, not of the loop; the compute-optimal work finds one axis saturated on the hard questions while another is not.
+\item The myth that a rising score means the task was done. The STaR filter checks the answer and not the rationale, and the paper's own failure analysis describes passing rationales that are not arguments.
+\item The myth that self-training failures need a harmful step. Progressive misalignment emerges from benign recursive self-distillation with a non-harmful cue, and collapse follows from replacing the external supply of data with the loop's own output.
+\end{commonmyths}

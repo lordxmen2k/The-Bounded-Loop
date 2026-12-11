@@ -1,0 +1,95 @@
+\chapter{Self-Play}
+\label{ch:14}
+
+\section{The opponent that moves with you}
+\label{sec:14-opponent}
+
+Self-play is the mechanism in which the system that generates the training signal is a version of the system being trained. The learner does not receive data from outside; it plays against an opponent drawn from its own family of policies, and the only thing it keeps is what wins.
+
+Write the policy as $\pi_\theta$, the set of legal actions at a state as $\mathcal{A}$, and the payoff of an ordered pair of actions as $u(a, a')$, with $u(a,a') = -u(a',a)$. The payoff function is the rules of the game. It is written by the designer before the loop starts, and it is not one of the things the loop is allowed to change. At round $t$ the opponent samples from a policy $\pi'_t$ drawn from the current population, and the learner improves against the distribution of positions and moves that the opponent generates. The value of a position is therefore
+
+\begin{center}
+$\displaystyle V_{\pi}(s) = \mathrm{E}\left[ \sum_{k=0}^{\infty} \gamma^{k} u(a_k, a'_k) \right],$
+\end{center}
+
+where the expectation is over the opponent's behaviour and over the learner's own policy, and where the prime on the opponent's action marks the fact that it comes from the other distribution. The two distributions differ, but the payoff does not.
+
+The reason this is a mechanism and not merely an arrangement of training data is that the opponent's strength is coupled to the learner's. An opponent drawn from a fixed, weaker policy stops producing informative gradients once the learner surpasses it: the signal flattens, and the learner's competence no longer raises the difficulty it faces. An opponent drawn from the learner's own current distribution raises that difficulty continuously, because the learner is by construction matched to it. Progress does not come from the data being novel, since the data is drawn from the same distribution the learner already models; it comes from the data being *hard*. The opponent moves with the learner, and the learner gets harder for the learner.
+
+The fixed point of such a loop is not a state of maximal capability but a state of balance. Because the payoff is zero-sum, every gain the learner makes is a loss the opponent makes, and the iteration stops where neither side can improve, which is the equilibrium of the game rather than perfect play. The equilibrium of a fixed game is a property of the rules, not of the learner: a learner that has learned the game perfectly may sit at an equilibrium that a stronger learner would have left. This is the reason the budget of a self-play loop is not a formality. The loop has no way to distinguish improving at the opponent's expense from improving at the expense of the equilibrium, and only an external threshold on the improvement rate, checked against a fixed reference, can tell the two apart.
+
+The canonical record is Silver and colleagues, \emph{A general reinforcement learning algorithm that masters chess, shogi and Go through self-play}, published in \emph{Science} 362, 1140--1144 (2018), DOI 10.1126/science.aar6404. The full text is paywalled, and the registry record is what is cited here: the record establishes that a single general algorithm, applied to three games with different rules, reached mastery in each through self-play, and it records the result as self-play without human data. That is the whole of what this chapter claims on the authority of that paper. The numbers of games played, of rating points gained and of the strength of the resulting systems are not claimed here, because they are not in the record that was checked.
+
+\section{What the win condition determines}
+\label{sec:14-wincondition}
+
+The win condition is the part of a self-play system that is not supplied by the loop. It fixes the objective, and every improvement the loop reports is measured against it. It is also the part that the loop cannot compute for itself: the learner that decides what counts as winning has not played a game, it has renamed one.
+
+What the win condition determines is narrower than it is usually taken to be. It fixes the payoff function $u$, and through $u$ the ordering of actions and the shape of the value function. It does not fix the representation of a position, the way symmetries of the board are handled, the size of the search budget, the distribution from which opponents are sampled, the schedule on which opponents are refreshed, or the size of the search tree behind each move. Each of these is a design choice that determines how much signal the fixed payoff delivers, and each of them can be varied without touching the objective at all.
+
+This is worth stating precisely because it identifies where the danger in self-play lies. The payoff is not the only thing that can move; the difficulty of the opponent can move too, and moving it is not a violation of the rules but a change in the training distribution. A loop that refreshes its opponent more often, or that samples opponents from a sharper part of its own distribution, is changing the task it faces without changing its objective. The safeguard for that is not a rule about the payoff but a rule about the schedule and the budget: the opponent-selection policy is part of the anchor, it is fixed before the loop starts, and any change to it is a new run rather than a continuation of the old one.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_selfplay.pdf}
+\caption{Self-play: the opponent distribution that moves with the learner.}
+\label{fig:selfplay}
+\end{figure}
+
+The rules carry an implicit prior, and it is the designer's. Chess and Go are not neutral environments: their rules, their histories and the conventions of their players decide what counts as an interesting position and what counts as a good sacrifice, and every opponent the learner faces inherits that inheritance. A win condition is therefore not merely a number but a compressed statement of what the designer thinks the task is, and it is the one part of the system that no amount of self-play can revise. That is a feature of the arrangement when it is deliberate and a hazard when it is not, which is why the audit question of Part VI is not whether the loop is well behaved but whether a reader can see exactly which rule it was playing.
+
+\section{Self-play as distillation}
+\label{sec:14-spin}
+
+Self-play as it is used for instruction following is a different arrangement, and it makes the structure of the mechanism easier to see. Chen and colleagues, \emph{Self-Play Fine-Tuning Converts Weak Language Models to Strong Language Models} (arXiv:2401.01335), describe a two-player game in which the main player must distinguish a response sampled from the human-annotated distribution $p_{\mathrm{data}}$ from a response sampled from the previous iteration's model $p_{\theta_t}$, while the opponent's task is to generate responses that the main player cannot tell apart from the human's. The opponent is the model from iteration $t$; the main player is the model being learned at iteration $t+1$.
+
+The win condition is therefore fixed by the human data: a response is winning for the opponent if it is indistinguishable from a human response. The objective is a distance between two distributions, and the target of that distance is a set of human-written examples that the loop never modifies. The training loss takes the form
+
+\begin{center}
+$\displaystyle L_{\mathrm{SPIN}}(\theta, \theta_t) = \mathrm{E}\left[ \ell!\left( \lambda \log \frac{p_{\theta}(y \mid x)}{p_{\theta_t}(y \mid x)} - \lambda \log \frac{p_{\theta}(y' \mid x)}{p_{\theta_t}(y' \mid x)} \right) \right],$
+\end{center}
+
+where $y \sim p_{\mathrm{data}}(\cdot \mid x)$ is a human response, $y' \sim p_{\theta_t}(\cdot \mid x)$ is the opponent's response, and $\ell$ is convex and decreasing. For the logistic loss the paper obtains a closed form for the update: the opponent at the next iteration is a multiplicative interpolation towards the data distribution,
+
+\begin{center}
+$\displaystyle p_{\theta_{t+1}}(y \mid x) \propto p_{\theta_t}(y \mid x)\left( \frac{p_{\mathrm{data}}(y \mid x)}{p_{\theta_t}(y \mid x)} \right)^{1/\lambda},$
+\end{center}
+
+with the exponent $1/\lambda$ acting as a step size. The exponent moves probability mass towards the target where the model has too little and away from it where the model has too much, so the iteration converges on the data distribution rather than on itself. The paper's accompanying theorem states the same fact in the language of global optima: for the losses in question, the global optimum of the objective is reached if and only if the model's distribution coincides with the data distribution.
+
+That is a fixed point in the sense of Chapter~7, and it is an instructive one, because the fixed point is specified from outside the loop. The sequence of opponents does not converge on a self-consistent policy; it converges on the human distribution, which the loop never writes. The recursion is real --- each iteration trains against the opponent the previous iteration produced --- but the target of the recursion is an artefact that the recursion cannot influence.
+
+The human data is therefore not incidental to the arrangement, and this is the point at which self-play and the next chapter's mechanism meet. The opponent supplies the curriculum; the human responses supply the answer to the question the curriculum is asking. If the human responses are withdrawn, the win condition has nothing to compare against, and the opponent is left grading its own homework --- which is a different loop, with a different fixed point and a different set of failure modes. The literature on self-training records the same dependence from the other side: when the labels are the model's own, the training signal stops being a measurement and becomes an echo.
+
+The empirical record reported in the same paper is consistent with this reading. Starting from a supervised fine-tuned model, and using a fifty-thousand-example subset of an instruction-tuning corpus, the method raises the average score on the Open LLM Leaderboard from 58.14 to 63.16, improves GSM8K and TruthfulQA by more than ten points, and moves the MT-Bench score from 5.94 to 6.78.
+
+\section{Mechanism and safeguard}
+\label{sec:14-safeguard}
+
+The mechanism of self-play is the coupling of the opponent to the learner: a curriculum that is generated rather than designed. The safeguard is the payoff function and the data that anchors it, both of which lie outside the loop's reach. These are not the same object, and the distinction matters because the failure mode of self-play is not usually a corrupted objective. It is a comparison against the wrong reference. If the loop's candidates are compared against the loop's own recent output, then the loop is rewarded for reproducing itself, and the result is self-consistency rather than capability; that failure is the subject of Chapter~29.
+
+The second failure is more familiar. A payoff function that the loop can edit is not an objective but a suggestion, and a loop that edits its own payoff is running Goodhart's law with the whole budget (\ref{ch:25}, \ref{ch:26}). The design rule that follows is the one Part VI states in general form: the loop may read the win condition and may never write it.
+
+\begin{table}[H]
+\centering
+\caption{What the win condition fixes, and what it leaves to the designer.}
+\label{tab:14-wincondition}
+\begin{tabularx}{\textwidth}{@{}P{1.5in} P{1.4in} P{1.4in}@{}}
+\toprule
+Item & Fixed by the win condition & Left to the designer \\
+\midrule
+What counts as an improvement & The payoff $u$ and its ordering of actions & The representation, the symmetries, the search budget \\
+What the opponent is & Nothing: the opponent is a policy sample & The refresh schedule, the sampling distribution, the opponent's memory \\
+Where the loop converges & The fixed point is the target the payoff encodes & The step size, the batch composition, the number of rounds
+\end{tabularx}
+\end{table}
+
+None of this makes self-play safe. The rules of the game are chosen by a human, and a human who chooses rules that reward something other than the intended task will get exactly that. What the structure buys is narrower and worth stating plainly: the objective is fixed outside the loop, the opponent's difficulty is the loop's own doing rather than a coincidence of the data, and the whole arrangement can be replayed by a third party who has the rules and the code. Bounded, auditable and reversible --- and nothing stronger than that.
+
+\begin{keytakeaways}
+\item Self-play couples the opponent's strength to the learner's, so the difficulty of the task rises with the competence that faces it.
+\item The win condition fixes the payoff and nothing else. The representation, the budget and the opponent schedule are design choices that can change the task without changing the objective.
+\item The registry record for Silver and colleagues (DOI 10.1126/science.aar6404) is what is cited; the full text is paywalled, and no number is attributed to it here.
+\item In self-play fine-tuning the fixed point is the human data distribution, not a self-consistent policy: the recursion converges on an artefact the loop cannot write.
+\item The mechanism generates the curriculum; the safeguard fixes the payoff and the anchor. The safeguards make the loop bounded, auditable and reversible, not safe.
+\end{keytakeaways}

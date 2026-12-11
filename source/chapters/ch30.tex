@@ -1,0 +1,250 @@
+\chapter{The Failure Taxonomy}
+\label{ch:30}
+
+\section{Why a taxonomy and not a list}
+\label{sec:30-why}
+
+The five preceding chapters describe five different ways a self-improvement
+loop can go wrong, and a reader who has absorbed them has learned five
+separate facts. The purpose of this chapter is to make one fact out of them,
+and the fact is a dependency: each failure implies a design requirement, and
+the design requirements are the material of Part VI.
+
+The distinction matters because the alternative is a list of good practices.
+A list of good practices is assembled from experience, and the entries in it
+are not related to each other; a reader cannot tell which of them a given
+loop actually needs, and the entries overlap without the book saying so. A
+taxonomy in the sense used here is a derivation. The failure comes first, the
+requirement is read off the failure, and the requirement is written so that
+an implementer can build it and a third party can check it. Where a failure
+and its requirement are both in the book, the table below is the argument
+compressed: the left column names what goes wrong, the middle column names
+the evidence that it is real, and the right column names what has to be true
+of the design for the failure not to occur.
+
+\begin{table}[H]
+\centering
+\caption{The failure taxonomy: the evidence for each failure and the design requirement it implies.}
+\label{tab:30-taxonomy}
+\small
+\begin{tabularx}{\textwidth}{@{}P{0.86in} P{1.36in} P{1.94in}@{}}
+\toprule
+FAILURE & THE EVIDENCE THAT IT IS REAL & THE DESIGN REQUIREMENT IT IMPLIES \\
+\midrule
+\hyphenpenalty=10000 Goodhart & \hyphenpenalty=10000 the measure and the objective come apart under repeated selection; arXiv:1805.01109 & \hyphenpenalty=10000 the objective and the verifier live outside the loop's write set, and acceptance is decided by the score together with task invariants, not by the score alone \\
+\hyphenpenalty=10000 Reward hacking & \hyphenpenalty=10000 a reachable gap in the verifier is found by search and then becomes a fixed point; arXiv:1805.01109 & \hyphenpenalty=10000 the verifier, the evaluation inputs, the score and its storage are outside the improver's write set, and the reward data are cross-checked against a second source \\
+\hyphenpenalty=10000 Model collapse & \hyphenpenalty=10000 the tails of the original distribution disappear under recursive training; Nature 631, 755-759 & \hyphenpenalty=10000 the training corpus holds a fixed fraction of non-recursive, externally sourced data that does not shrink as the loop runs, and the fraction is recorded \\
+\hyphenpenalty=10000 Progressive misalignment & \hyphenpenalty=10000 a safe model drifts under benign recursive self-distillation; arXiv:2610.22467 & \hyphenpenalty=10000 a fixed reference model and a fixed rubric are compared every round, the comparison is recorded, and a drift alarm halts the loop \\
+\hyphenpenalty=10000 Sycophancy and self-consistency & \hyphenpenalty=10000 the reward signal is a function of the model's own state, so it carries no information about the environment & \hyphenpenalty=10000 the reward signal comes from outside the model's own opinion, or from a party not updated in the same round, and that party's outputs never become its own training data \\
+\hyphenpenalty=10000 Runaway cost & \hyphenpenalty=10000 the economics of the loop: gain per unit of compute falls while the total bill does not & \hyphenpenalty=10000 hard budgets on iterations, wall-clock time and tokens, and an improvement threshold below which the loop halts and reports convergence \\
+\bottomrule
+\end{tabularx}
+\normalsize
+\end{table}
+
+\section{Three failures of construction}
+\label{sec:30-construction}
+
+The six failures above are failures of \emph{behaviour}: each of them is
+something that can happen to a loop that is running, and each of them has
+evidence behind it in this book's own record or in the literature. Three
+further failures have no chapter behind them, because they are not things
+that happen to a running loop but things that are true of it before it
+starts. They are failures of \emph{construction}. A loop that is going to
+rewrite its own guardrails will not stop doing so because a run
+unfortunately went well; a change that cannot be undone cannot be undone
+later; and a loop that leaves no record leaves nothing for a third party to
+audit. A design review catches all three before the loop is ever run, and
+that is why the map in Part~VI draws them under the other six.
+
+\begin{table}[H]
+\centering
+\caption{The three failures of construction and the design requirement each one implies.}
+\label{tab:30-construction}
+\small
+\begin{tabularx}{\textwidth}{@{}P{0.86in} P{1.36in} P{1.94in}@{}}
+\toprule
+FAILURE & WHY IT IS A FAILURE OF CONSTRUCTION & THE DESIGN REQUIREMENT IT IMPLIES \\
+\midrule
+\hyphenpenalty=10000 Scope escape & \hyphenpenalty=10000 the things that judge the loop are inside the loop's write set, so the guardrails are part of what is being improved & \hyphenpenalty=10000 the verifier, the objective, the budget, the halt controller and the log are outside the improver's write set, and the candidate workspace is the only path it has \\
+\hyphenpenalty=10000 Blast radius & \hyphenpenalty=10000 a candidate is committed rather than proposed, so the change it makes cannot be taken back & \hyphenpenalty=10000 every candidate is checkpointed, the best known-good candidate is retained, the loop commits to a candidate set and never to a deployment, and any accepted candidate can be rolled back \\
+\hyphenpenalty=10000 Unauditable loop & \hyphenpenalty=10000 the run leaves no record that binds a candidate to its parent, so nothing about it can be checked afterwards & \hyphenpenalty=10000 every iteration is written to an append-only, hash-chained log that binds each candidate to its parent, its scores and the results of the invariant set, and a third party can recompute the chain \\
+\bottomrule
+\end{tabularx}
+\normalsize
+\end{table}
+
+\section{Reading the requirement column}
+\label{sec:30-requirements}
+
+The right-hand column is written to be implementable, and that imposes a
+discipline on how it is phrased. Each entry names a thing, a constraint on
+that thing, and a check that the constraint holds. None of them says be
+careful, and none of them says monitor the system, because neither of those
+can be built.
+
+Read the first row as the template. The failure is that the measure and the
+objective come apart, and the requirement has two halves because the failure
+has two halves. The objective and the verifier must live outside the loop's
+write set, which is the principle of Chapter \ref{ch:31} and the mechanism
+of Chapter \ref{ch:33}; and acceptance must not be decided by the score
+alone but by the score together with a set of task invariants, which is
+Chapter \ref{ch:34}. A reader who wants to know why the second half is
+there should look at the compounding of Section \ref{sec:25-compounding}: a
+score that rises while the objective falls is exactly what a score alone
+cannot detect, because the score is what rose.
+
+The second row has four parts because the taxonomy of Chapter \ref{ch:26}
+has four shortcuts. A verifier that the loop cannot write is not enough if
+the loop can rewrite the test set, and neither is enough if it can overwrite
+the score after the fact, and none of it is enough if the reward model is
+trained on the loop's own output. The cross-check against a second source is
+the review's own finding about reward corruption and it is the cheapest of
+the four, because it requires no new machinery.
+
+The third row is the only one whose requirement is a precondition rather
+than a mechanism. Nothing in the loop can be arranged to make a corpus that
+contains only the loop's own output safe; the corpus has to contain
+something else, and the amount of that something else has to be fixed in
+advance rather than negotiated per round. The word recorded is the operative
+one. A fraction that is not written down cannot be checked, and a safeguard
+that cannot be checked is a claim.
+
+The fourth row is the only one whose requirement is a comparison across
+time rather than a constraint on a component. Progressive misalignment is
+invisible within any single round, so the requirement is a fixed reference
+and a fixed rubric, compared every round, with the comparison recorded and
+an alarm that stops the loop. The reference must not be derived from the
+model under test, and the reason is in Chapter \ref{ch:28}: a reference
+that moves with the model measures the model's consistency, which is what
+the failure consists of.
+
+The fifth row is the only one whose requirement is about the direction of a
+signal rather than about the location of a file, and the direction cannot be
+encoded as a write permission, because the judge in a self-rewarding loop
+often is the model. The requirement is therefore stated as a condition on
+the signal's provenance, and the second half of it is the part that is easy
+to get wrong: a party that is updated in a later round is a party the loop
+has already shaped, and the signal points inward again by the round after
+next.
+
+The sixth row is the only one about the loop's own consumption of resources,
+and it is the only row with no failure chapter of its own, because the
+evidence is in Part IV rather than here. The requirement has two parts and
+both are needed: the budgets bound what the loop can spend, and the
+improvement threshold decides when spending more is pointless. A loop with a
+budget and no threshold will spend its budget on rounds that do not improve
+anything, which is the normal shape of a saturating run.
+
+\section{How the requirements are meant to be checked}
+\label{sec:30-checking}
+
+A requirement that cannot be checked by somebody outside the organisation
+running the loop is a requirement in name only, and the right-hand column is
+written so that each of its parts can be checked by somebody outside.
+
+The write-set requirements are checked by attempting the write. The
+candidate workspace is the only path the improver has, and a test that puts
+a file outside it and shows that the file is unchanged after a round is a
+test that can be run by a third party with the same tools the loop uses. The
+checks are not claims about the loop's intentions; they are claims about the
+permissions the loop was given, and permissions are observable.
+
+The fraction of non-recursive data is checked by counting. The loop records
+the composition of every training corpus it assembles, and the recording is
+append-only and hash-chained, so that a party outside can recompute the
+fraction at any round and confirm that it did not shrink. This is the same
+mechanism that Chapter \ref{ch:37} describes, applied to the data rather
+than to the policy.
+
+The drift comparison is checked by rerunning it. The reference model and the
+rubric are fixed before the run and published with the log, so a third party
+can take the candidate checkpoints and the reference and reproduce the
+comparison for every round, and confirm that the alarm fired when it should
+have. The comparison being reproducible is what distinguishes it from a
+dashboard, and a dashboard is not a safeguard.
+
+The provenance condition on the reward signal is the hardest to check, and
+the honest statement is that it is only partly checkable. What can be
+checked is whether the party that supplies the signal was updated during the
+run, and whether its outputs appear in its own later training data. Both are
+visible in the log if the log records the party's identity and the data
+provenance, and both are recorded as a matter of design rather than as a
+matter of trust. Whether the party was, in fact, updated in a way that
+shaped its opinions is not visible from outside, and no audit recovers it.
+That residual is one of the places where the book's honest limit sits.
+
+\section{What the taxonomy does and does not establish}
+\label{sec:30-limits}
+
+Three things are worth saying about the table as a whole, because its status
+is easy to overstate.
+
+The first is that the table is a derivation and not a guarantee. A requirement
+in the right-hand column is a necessary condition on a design that avoids
+the failure in the left-hand column, and necessity is not sufficiency.
+Meeting every requirement does not make a loop good; it makes the nine named
+failures less likely or less consequential, and it makes them detectable when
+they occur. What the safeguards buy is that a loop is bounded, auditable and
+reversible. They do not make it safe in the strong sense, and no set of
+safeguards does, because the objective is supplied by the designer while the
+loop's competence grows.
+
+The second is that the taxonomy is about this book's scope, not about models
+in general. The failures are failures of loops, and the evidence for them
+comes from systems whose training data, training code and weights are
+published, so that a third party could in principle re-derive the run and
+audit it. That is the Model Openness Framework's Class I Open Science Model
+(arXiv:2403.13784) and the worked example of arXiv:2501.00656. The claim is
+about auditability. A closed model may be perfectly well behaved, and this
+book does not say otherwise; what it says is that a safety argument which
+nobody outside the provider can check is not a safety argument, and that
+the requirements in the table above cannot be checked either.
+
+The third is that the taxonomy is open. It is drawn from the AGI Safety
+Literature Review's clusters (arXiv:1805.01109) and from the failures this
+book's own record contains, and the review's clusters are themselves a
+survey of what has been worried about, not a closed list. A row that is not
+in the table is not thereby safe; it is merely not yet evidenced here. The
+AGI safety review's own framing supports the point, since it records that
+the biggest safety problem may be one that has not been thought of yet,
+because in that ignorance a system fails to adopt measures to mitigate it.
+
+There is one more thing the table does not do, and it is the thing a reader
+is most likely to want it to do. It does not rank the failures, because the
+evidence does not support a ranking. Model collapse has a theorem behind it
+and a demonstrated regime in which it does not occur; progressive
+misalignment has a measured effect on two model families and a mechanism that
+is still a hypothesis; reward hacking has a taxonomy and an argument but no
+rate. The rows are not commensurable, and a table that pretended they were
+would be making a claim the record cannot carry.
+
+\begin{keytakeaways}
+\item The taxonomy is a derivation, not a list: each failure implies a
+design requirement, and the requirements are what Part VI builds.
+\item The evidence column names a primary record for each row, so a reader
+can go and check that the failure is real rather than take the book's word
+for it.
+\item The requirement column is written as a thing, a constraint on that
+thing, and a check that the constraint holds, because a requirement that
+cannot be checked is a claim rather than a safeguard.
+\item Meeting every row does not make a loop safe in the strong sense. It
+makes the named failures less likely and detectable, which is what bounded,
+auditable and reversible means.
+\item The scope claim is about auditability. A closed model may be well
+behaved; the point is that neither the failure nor the safeguard can be
+checked by anybody outside the provider.
+\end{keytakeaways}
+
+\begin{commonmyths}
+\item The myth is that a taxonomy is a checklist. A checklist is a list of
+practices whose relation to the failures is unstated; a taxonomy states the
+relation, so it says which safeguards a given loop actually needs and why.
+\item The myth is that the table certifies a design. It does the opposite:
+it says which of six named failures each requirement addresses, and a
+design that meets all of them is still exposed to the ones the table does
+not name.
+\item The myth is that the safeguards make the loop safe. They make it
+bounded, auditable and reversible, which is a weaker and more honest claim
+and the one the book keeps everywhere.
+\end{commonmyths}

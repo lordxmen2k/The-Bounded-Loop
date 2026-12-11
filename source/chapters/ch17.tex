@@ -1,0 +1,106 @@
+\chapter{Self-Modifying Code and Program Search}
+\label{ch:17}
+
+\section{The hard evaluator}
+\label{sec:17-evaluator}
+
+The fourth mechanism puts a program on one side of the loop and an executable on the other. A model proposes code; the code is executed; the execution returns a number; the number decides what is kept. Nothing in this arrangement asks a model whether a candidate is good, and that is the whole of its design.
+
+Write the space of candidate programs as $\Pi$, and let the evaluator be a total, computable function
+
+\begin{center}
+$\displaystyle h: \Pi \longrightarrow \RR,
+\qquad
+h(p) = \operatorname{evaluate}(p),$
+\end{center}
+
+where $\operatorname{evaluate}$ is a piece of code with a fixed input and output signature, supplied by the designer before the search begins, and returning a dictionary of scalars. The designer also supplies the initial program, and marks the blocks of it that the search is permitted to modify. This is what makes the evaluator hard. The score is not an opinion about the program; it is a number produced by running the program against a specification, and the specification is in code that the loop does not write.
+
+The contrast with the previous chapter is exact and worth stating in one sentence. In the self-rewarding arrangement the judge and the candidate are the same kind of object, produced by the same training procedure, and the judgement therefore moves when the candidate moves. Here the judge is code written by a human and the candidate is code written by a model, and the two meet only at the point where the model emits a diff and the machine executes it. The loop can produce a program the evaluator loves. It cannot make the evaluator return a different number.
+
+That is the mechanism. It is also where the mechanism stops being sufficient, and the reason is the one the failure taxonomy of Part V predicts. An evaluator that is hard is not thereby complete: a program can satisfy the specification the evaluator checks without performing the task the specification is meant to describe. A search that maximises $h$ will find those programs, because they are usually the shortest ones, and the search is explicitly looking for short programs that a language model can write. The safeguard that answers this is not a harder evaluator but a second set of checks written against the task --- inputs the evaluator does not use, runtime bounds, and behaviour on cases the candidate has never seen --- held out from the loop (\ref{ch:26}, \ref{ch:34}).
+
+\section{The evolutionary loop}
+\label{sec:17-evolution}
+
+The search itself is evolutionary, and its state is a database of programs rather than a set of weights. Novikov and colleagues, \emph{AlphaEvolve: A coding agent for scientific and algorithmic discovery} (arXiv:2506.13131), describe the loop in a form that can be followed step by step. At each iteration the system samples a parent program from the database, together with a set of other previously discovered programs to use as inspirations; it builds a prompt from the parent, the inspirations, the problem description and the rendered results of earlier evaluations; a model ensemble generates a modification to the parent in a diff format; the diff is applied to the parent to produce a child program; the evaluator executes the child and returns scalars; the child and its results are added to the database; and the best program found is returned at the end.
+
+In symbols, with $\mathcal{D}^{(t)}$ for the database,
+
+\begin{equation}
+\begin{aligned}
+(\pi, \mathcal{I}) &\gets \mathcal{D}^{(t)}.\operatorname{sample} \\
+\delta &\gets \mathrm{LLM}\bigl(\mathrm{prompt}(\pi, \mathcal{I}, \text{results})\bigr) \\
+\pi' &\gets \operatorname{apply}(\pi, \delta) \\
+h(\pi') &\gets \operatorname{evaluate}(\pi') \\
+\mathcal{D}^{(t+1)} &\gets \mathcal{D}^{(t)} \cup \left\{(\pi', h(\pi'))\right\}.
+\end{aligned}
+\end{equation}
+
+Three features of this loop are worth isolating, because each of them is a design decision that another mechanism makes differently.
+
+The first is that the model's weights are never updated. The competence of the proposal operator is fixed for the duration of the search, and the improvement accumulates in the database: a set of programs annotated with their scores. This is the recursion that the taxonomy of Chapter~4 asks about, and it is a real one --- the database is the thing that grows and that the next iteration samples from --- but it is a recursion over artefacts rather than over parameters.
+
+The second is that the prompt carries the results of earlier evaluations. The model is not asked to invent a program in the abstract; it is shown a program, what the evaluator said about it, and asked to do better. Feedback of this kind is what lets a language model operate as a mutation operator over a large space, and it is also what makes the loop's history part of the mechanism rather than part of the bookkeeping.
+
+The third is that the evaluator is called on every candidate, and its cost is the dominant cost of the search. This is where the budget of the loop is actually spent, and it is why the improvement threshold of Part VI has to be checked against the cost of verification rather than against the cost of generation.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_program\_search.pdf}
+\caption{Program search under a hard evaluator.}
+\label{fig:program-search}
+\end{figure}
+
+\section{Discovering a program against discovering an algorithm}
+\label{sec:17-abstraction}
+
+The same search can be pointed at two different objects, and the choice between them is the difference between searching for a solution and searching for a way of finding solutions.
+
+In the first arrangement the candidate is the solution itself: a string, a graph, a schedule, a proof object, whatever the evaluator consumes directly. In the second the candidate is a program that constructs solutions, or a search procedure that finds them within a fixed compute budget. The AlphaEvolve preprint describes four levels of abstraction along this dimension and reports that different levels suit different problems: for problems with highly symmetric solutions it is advantageous to evolve a constructor function, which is concise, while for problems with non-symmetric solutions it works better to evolve a customised search algorithm.
+
+The reason is not hard to see. Let $\mathcal{A}$ be a class of algorithms and let $S_\pi$ be the solution produced by running algorithm $\pi$ under a fixed budget. The first arrangement optimises $h(x)$ over solutions $x$ directly. The second optimises $h(S_\pi)$ over procedures $\pi$, and every evaluation of a candidate now costs a whole search rather than a single check. The cost per candidate rises, and the information per candidate rises with it: the model is no longer asked to write a long object correctly in one attempt, but to write a short procedure that produces the object. Shorter candidates are easier for a model to write correctly, and a search over procedures is a search over a much smaller space than a search over solutions.
+
+This is the point at which the phrase \emph{discovering an algorithm} earns its keep and where the two uses of the word must be kept apart. A program is an artefact with a score; an algorithm is a procedure whose output is a family of solutions. The AlphaEvolve preprint reports that discovering the algorithm, where that is not the end in itself, turns out to be a surprisingly effective strategy compared with searching for the solution directly.
+
+\section{What the record shows}
+\label{sec:17-record}
+
+The earliest of the results in this family is FunSearch. Romera-Paredes and colleagues, \emph{Mathematical discoveries from program search with large language models}, published in \emph{Nature} 625, 468--475 (14 December 2023), DOI 10.1038/s41586-023-06924-6. The full text is paywalled, and the registry record is what is cited here: program search with large language models, in mathematics. The description of the mechanism given above follows the account in the AlphaEvolve preprint, which describes FunSearch as using LLM-guided evolution to discover heuristics used to construct novel mathematical objects or to drive the operation of online algorithms.
+
+The results reported in the AlphaEvolve preprint are of two kinds. The first are algorithmic: a search algorithm that multiplies two $4 \times 4$ complex matrices using 48 scalar multiplications, which the paper reports as the first improvement over Strassen's algorithm in that setting after 56 years, and an improvement of the state of the art for 14 distinct matrix-multiplication targets. The second are operational: a more efficient scheduling algorithm for data-centre workloads, a functional simplification in the arithmetic circuits of hardware accelerators, faster matrix-multiplication kernels for the training of the model that runs the search, and a faster runtime for the attention operation.
+
+The peer-reviewed result is Oh, Farquhar, Kemaev, Calian, Hessel, Zintgraf, Singh and van Hasselt, \emph{Discovering state-of-the-art reinforcement learning algorithms}, \emph{Nature} 648, 312--319 (22 October 2025), DOI 10.1038/s41586-025-09761-x. That paper is also paywalled, and the registry record is what is cited here: a learned reinforcement-learning algorithm that improves on hand-designed ones.
+
+The predecessor of both is the reinforcement-learning result of Fawzi and colleagues, \emph{Discovering faster matrix multiplication algorithms with reinforcement learning}, \emph{Nature} 610, 47--53 (5 October 2022), DOI 10.1038/s41586-022-05172-4, in which matrix-multiplication algorithms are found by reinforcement learning. The scope of the three results should be stated plainly and separately, because they differ in what is searched over, in what verifies the candidate, and in what was actually checked against a primary record. What the record supports for the two paywalled papers is their existence, their title, their venue and the claims recorded in the ledger; what the AlphaEvolve preprint supports, being readable, is the description of the mechanism and the list of results quoted above.
+
+\section{Mechanism and safeguard}
+\label{sec:17-safeguard}
+
+The mechanism is an executable that disposes. The safeguard is that the executable is written by a human, is hashed before the search starts, and is not writable by the search; that the search is bounded in iterations and in the cost of evaluation; and that every score in the database can be re-derived by running the evaluator again on the stored program, which makes the whole run replayable by a third party who has the code and the evaluator.
+
+There is an auditability property here that does not belong to the weight-based mechanisms of the earlier chapters, and it is worth stating because it bears on the scope of this book. A program is a readable artefact. A third party can read the candidate that scored well, read the evaluator that scored it, and run the evaluator to obtain the score again. Nothing in that procedure requires access to the training data of the model that proposed the program. For a loop whose candidates are weights, the same check requires the weights, the data and the training code, and is available only under the openness conditions of Chapter~5. This is a statement about what can be checked, not a statement about which systems are better behaved.
+
+\begin{table}[H]
+\centering
+\caption{Two things a program search can be pointed at.}
+\label{tab:17-abstraction}
+\begin{tabularx}{\textwidth}{@{}P{1.25in} P{1.55in} P{1.5in}@{}}
+\toprule
+& A program & An algorithm \\
+\midrule
+What the candidate is & An artefact that is scored & A procedure whose output is scored \\
+What one evaluation costs & A single execution & A search inside a fixed budget \\
+What is discovered & One solution & A family of solutions, produced on demand
+\end{tabularx}
+\end{table}
+
+The limit remains. The evaluator encodes what a human decided to measure, and a search that maximises it will find the measurement's edge; the invariant set, not the hardness of the evaluator, is what closes that door. And the safeguard does not make the loop safe: the objective is human-supplied, the search is automated, and the competence of the proposal operator comes from outside the loop without being checkable by it. Bounded, auditable and reversible is the honest summary, and it is the summary this book defends throughout.
+
+\begin{keytakeaways}
+\item The mechanism of program search is an executable that disposes: the model proposes code and a human-written evaluator, run for real, decides.
+\item The recursive object in this arrangement is the database of programs and their scores, not the weights of the model that proposes them.
+\item A hard evaluator is not a complete one. A program that satisfies the check without doing the task is exactly what an evolutionary search will find, and only checks written against the task close that door.
+\item Searching for an algorithm rather than for a solution raises the cost per candidate and the information per candidate, and is often the better strategy.
+\item FunSearch and the peer-reviewed AlphaEvolve result are cited here from their registry records; the mechanism and the result list are cited from the AlphaEvolve preprint, which was read.
+\end{keytakeaways}

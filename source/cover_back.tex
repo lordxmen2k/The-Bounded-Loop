@@ -1,0 +1,94 @@
+% =====================================================================
+%  Back cover — The Bounded Loop
+%  Typeset standalone at the 6 x 9 in trim, full bleed.
+%  Vertical positions are measured in inches from the foot of the page.
+% =====================================================================
+\documentclass{article}
+\usepackage[paperwidth=6in,paperheight=9in,margin=0pt]{geometry}
+\usepackage{fontspec}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{microtype}
+
+\setmainfont[
+  UprightFont={Outfit Regular}, BoldFont={Outfit Bold},
+  ItalicFont={Outfit Regular}, ItalicFeatures={FakeSlant=0.20},
+  BoldItalicFont={Outfit Bold}, BoldItalicFeatures={FakeSlant=0.20},
+  Ligatures={TeX}]{Outfit}
+\setsansfont[
+  UprightFont={Outfit Regular}, BoldFont={Outfit Bold},
+  ItalicFont={Outfit Regular}, ItalicFeatures={FakeSlant=0.20},
+  BoldItalicFont={Outfit Bold}, BoldItalicFeatures={FakeSlant=0.20},
+  Ligatures={TeX}]{Outfit}
+\setmonofont[
+  UprightFont={DejaVu Sans Mono}, BoldFont={DejaVu Sans Mono Bold},
+  Ligatures={TeX}]{DejaVu Sans Mono}
+
+\definecolor{ground}{HTML}{0C1016}
+
+% ---- Standing identity, shared with the book and the front cover --------
+\input{identity.tex}
+\definecolor{ink}{HTML}{E6EBEF}
+\definecolor{inkdim}{HTML}{8B9BA7}
+\definecolor{accent}{HTML}{E0A458}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+\begin{tikzpicture}[remember picture,overlay]
+  % ---- the plate, full bleed ---------------------------------------------
+  \node[anchor=south west,inner sep=0] at (current page.south west)
+    {\includegraphics[width=\paperwidth,height=\paperheight]{../figures/cover_back_art.png}};
+
+  % ---- title --------------------------------------------------------------
+  \node[anchor=south west,inner sep=0,text=accent] at ([xshift=0.90in,yshift=8.64in]current page.south west)
+    {\fontsize{7.4}{8.8}\selectfont\sffamily
+     \addfontfeatures{LetterSpace=22}THE BOUNDED LOOP};
+
+  \fill[accent] ([xshift=0.90in,yshift=8.44in]current page.south west)
+         rectangle ([xshift=2.88in,yshift=8.465in]current page.south west);
+
+  % ---- the blurb -----------------------------------------------------------
+  \node[anchor=north west,inner sep=0,text=ink,align=justify,
+        text width=4.32in] at ([xshift=0.90in,yshift=8.22in]current page.south west)
+    {\fontsize{9.0}{12.4}\selectfont\sffamily
+     A self-improvement loop is a system that produces a better version of
+     itself. A recursive one improves the mechanism by which it improves
+     itself. It has been sold as unsafe for years, often by people selling
+     something else.
+
+     This book states what recursive self-improvement is precisely enough that
+     a reader can tell a loop from a marketing word, reports what has
+     actually been done with every number traced to a paper, and takes the
+     failures seriously: Goodhart inside the loop, reward hacking, model
+     collapse, and the drift that arrives with no harmful step anywhere in it.
+
+     From those failures it derives the safeguards. A fixed verifier the loop
+     may read and may never write. A budget it cannot raise. An invariant set
+     written against the task rather than against the score. A checkpoint to
+     roll back to. And an append-only record of every iteration that a third
+     party can replay.
+
+     What cannot be obtained is safety in the strong sense, and the book says
+     so where a reader would expect it to say otherwise. The reference
+     implementation in Part~VII is end to end and in one file, and every
+     safeguard in it is broken on purpose before the book is finished.
+
+     For the people who have to sign off on the thing.};
+
+  % ---- credits -------------------------------------------------------------
+  \fill[accent] ([xshift=0.90in,yshift=1.20in]current page.south west)
+         rectangle ([xshift=1.48in,yshift=1.225in]current page.south west);
+
+  \node[anchor=south west,inner sep=0,text=ink] at ([xshift=0.90in,yshift=0.86in]current page.south west)
+    {\fontsize{11.6}{13.4}\selectfont\sffamily\bfseries GERALD ENRIQUE NELSON MC KENZIE};
+
+  \node[anchor=south west,inner sep=0,text=inkdim,align=left] at ([xshift=0.90in,yshift=0.42in]current page.south west)
+    {\fontsize{8.2}{11.0}\selectfont\sffamily
+     \bookImprint\enspace\textperiodcentered\enspace \bookEdition\\
+     \bookLicense\enspace\textperiodcentered\enspace DOI \bookDOI};
+\end{tikzpicture}
+\null
+\end{document}

@@ -1,0 +1,208 @@
+\chapter{What Can Be Verified}
+\label{ch:05}
+
+\section{Three classes}
+\label{sec:05-classes}
+
+Auditability is a property of a release, and releases can be compared. The
+Model Openness Framework provides the comparison, and it is the right one for
+this book because it is a classification of what is published rather than an
+opinion about what is prudent.
+
+The framework (arXiv:2403.13784) sorts model releases into three classes,
+each of which requires a fixed set of components to be published under
+type-appropriate open licences: Class~I Open Science Model, Class~II Open
+Tooling Model and Class~III Open Model. The classes are cumulative, so that
+each one contains everything the previous one contains. The January 2025
+specification issued by the Linux Foundation for AI and Data Foundation is
+the operative document, and it fixes the components each class requires and
+the licence a component of each type ought to carry.
+
+Class~III is the entry point and the least complete. It requires the model
+architecture, the final model parameters, a technical report or a research
+paper, the evaluation results, a model card and a data card, with sample
+model outputs optional. A Class~III release is therefore a weights-and-
+documentation release: it lets a third party read the model, run it, study
+it, modify it and redistribute it, and it tells that third party what the
+model is for, what it was measured on and what the data looked like. What it
+does not provide is the training code or the training data, and a reader who
+holds one cannot re-derive the training run.
+
+Class~II adds the codebase that makes the model reproducible in practice: the
+training, validation and testing code, the inference code, the evaluation
+code, the evaluation data and the supporting libraries and tools. The
+datasets themselves and the intermediate checkpoints are still withheld, so
+the training run is described rather than re-derivable.
+
+Class~I adds what remains: a research paper, the datasets, the
+data-preprocessing code and the intermediate model parameters, with model
+metadata optional. At this level the whole of the training lifecycle is
+published, and a third party can re-derive a comparable model rather than
+merely a comparable artefact.
+
+For this book the classification matters in one particular respect: it says
+what a third party can do with a release. A Class~III release supports the
+checking of behaviour. The model can be run, measured against the published
+evaluation results, and inspected with the model card and the data card in
+hand, and a disagreement about its behaviour can be settled by running it. A
+Class~II release additionally supports the checking of the training
+procedure, because the code that produced the weights is present. A Class~I
+release supports the re-derivation of the training run itself. These are
+three different strengths of claim, and the argument of this book needs the
+second and the third of them, because a loop is a process and a process
+cannot be checked by looking at its output.
+
+Two rules of the framework matter as much as the lists. A class is claimed
+only when every component it requires is present, and each component has to
+carry an open licence appropriate to its type; a single missing component or
+a restrictive licence drops the release to a lower class. And the framework
+classifies rather than scores: a release is of a class, and it is not a point
+on a scale of safety or of trustworthiness. The table below sets the three
+classes against what each publishes and what each withholds.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_openness.pdf}
+\caption{The three openness classes, and what each publishes and withholds}
+\label{fig:openness}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{What each openness class publishes and what it withholds}
+\label{tab:05-classes}
+\begin{tabularx}{\textwidth}{@{}P{1.1in} P{1.7in} P{1.3in}@{}}
+\toprule
+{\hyphenpenalty=10000 Class} & {\hyphenpenalty=10000 Publishes} & {\hyphenpenalty=10000 Withholds} \\
+\midrule
+{\hyphenpenalty=10000 Class I Open Science Model} & {\hyphenpenalty=10000 Architecture, final and intermediate parameters, all code, all data, documentation, model metadata} & {\hyphenpenalty=10000 Nothing required} \\
+{\hyphenpenalty=10000 Class II Open Tooling Model} & {\hyphenpenalty=10000 Architecture, final parameters, training, validation and testing code, inference code, evaluation code, evaluation data, supporting libraries, documentation} & {\hyphenpenalty=10000 Datasets, data preprocessing code, intermediate checkpoints} \\
+{\hyphenpenalty=10000 Class III Open Model} & {\hyphenpenalty=10000 Architecture, final parameters, technical report, evaluation results, model card, data card} & {\hyphenpenalty=10000 Training code, training data, intermediate checkpoints}{\hspace{0pt}} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{What a third party needs in order to check a model}
+\label{sec:05-components}
+
+A separate line of work asks what a benchmark is entitled to measure, and the
+answer bears directly on what a third party may claim about a model. Raji et
+al. (arXiv:2111.15366) begin from an
+account of what a benchmark is: a dataset, or a set of datasets, together
+with a metric, taken up by a community of researchers as a shared framework
+for comparison and evaluation. From that account they argue that a
+benchmark which presents itself as a measure of general capability is not
+entitled to the claim, because generality of that kind does not exist in any
+finite and contextualised dataset, and they set out the evaluation methods
+that should replace the practice of chasing such benchmarks. These are
+testsuites, audits and adversarial testing; system output analysis, in the
+form of error analysis, disaggregated analysis and counterfactual analysis;
+ablation testing; and the analysis of model properties orthogonal to the
+outputs, such as energy consumption, memory requirements and stability under
+perturbation of the training data.
+
+The demand that the artefacts needed to reproduce and audit a result be
+published alongside it is the part this book takes from the work, and the
+component grouping used below is this book's own: the data and its
+documentation; the model and the code that produced it; the evaluation, with
+its setup, its data and its results; the infrastructure required to re-run
+the evaluation; and the documentation that states the intended use, the
+limitations and the licences. The paper's own text was checked for
+this chapter and does not contain that grouping; what it carries is the demand
+and the evaluation methods, and those carry the argument here.
+
+The two lines of work fit together without difficulty, and they answer
+different questions. The framework answers what is present in a release; the
+evaluation literature answers what a reader is entitled to ask for. A release can
+satisfy the framework and still fail the benchmark, and a release can be
+generous in the benchmark's sense and still sit at the bottom of the
+framework's scale. The classes are the coarse instrument and the component
+list is the fine one, and a safety argument about a particular release needs
+both.
+
+The demand acquires a sharper edge when the thing to be reproduced is a loop
+rather than a model. To reproduce a run of a self-improvement loop, a third
+party needs the loop's own source, the criterion under which candidates
+were accepted, the inputs and the initial state, the seeds and the budgets,
+and the record of what was accepted and what was rejected. The framework's
+components cover the first of these and, at Class~I, most of the second; the
+remaining items belong to the loop rather than to the model, and they are the
+subject of Part~VI. The demand is the principle that says
+they must be published rather than described.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_reproduce.pdf}
+\caption{The components a model must publish for a third party to check it}
+\label{fig:reproduce}
+\end{figure}
+
+\section{A worked example}
+\label{sec:05-olmo}
+
+The worked example of this chapter is the second generation of a family of
+fully open language models (arXiv:2501.00656). The paper's own metadata
+block names the base data used for pretraining and for mid-training, the
+training code for the pretraining and the post-training stages, the
+evaluation suite and the data-curation code, the training logs, and the
+checkpoints that were released; the abstract describes the release as
+containing model weights, full training data, training code and recipes,
+training logs and thousands of intermediate checkpoints.
+
+Set against the framework, that is the Class~III set and the Class~II and
+Class~I additions: the architecture, the final parameters, the report and
+evaluation results, the model and data cards, the training, inference and
+evaluation code, the evaluation data, the datasets themselves, the
+data-preprocessing code and the intermediate checkpoints. It is the worked
+example of what a Class~III release grows into when the remaining
+components are published as well, and it is the case in which the training
+run is in principle re-derivable rather than merely described.
+
+What the release buys in practice is worth stating concretely, because the
+word open is used loosely in this field. A third party can take the
+published data and the published code and reproduce a training run, and can
+therefore check a claim about how the model was trained that would otherwise
+have to be taken on trust; the same party can attach a self-improvement loop
+to the published training code and check the loop, because the loop's
+starting point is itself public. What the release does not do is make the
+loop safe, and it does not make the objective right. It makes the question
+checkable, which is the only thing this book has ever claimed for it.
+
+There is one further thing that the openness of a release changes, and it is
+not a matter of verification. A provider's own team can check its own loop;
+an internal audit of the same rigour would satisfy the argument of Part~VI,
+and the safeguards would work exactly as well. What openness adds is that the
+check does not have to be trusted. A third party holding the same source, the
+same data and the same criterion can re-run the loop and compare the audit
+trail they obtain with the published one, and can disagree with it in public.
+Whether that is welcome depends on the institution concerned; that it is
+possible is a property of the release and not of the provider's intentions.
+
+Two qualifications keep the example honest. A formal class assignment under
+the framework requires that every component carry an appropriate open
+licence and that the MOF configuration file be published, and neither is
+established by the paper's metadata alone; the assignment is therefore a
+claim to be checked against the release rather than a fact about the paper.
+And a re-derivable training run is a precondition for auditing a loop, not
+a guarantee of anything else. What it buys is the ability to check. The
+safeguards of Part~VI still have to be implemented, and their implementation
+is the work of Part~VII.
+
+\begin{keytakeaways}
+\item The Model Openness Framework classifies a release by what it publishes:
+Class~III Open Model, Class~II Open Tooling Model and Class~I Open Science
+Model, each cumulative over the one below.
+\item A class is claimed only when every required component is present under
+an appropriate open licence. The framework classifies; it does not score.
+\item The position paper of Raji and colleagues (arXiv:2111.15366) supplies the
+evaluation methods that are offered in place of a single general benchmark:
+testsuites and audits, system output analysis, ablation, and the analysis of
+model properties.
+\item A Class~III release allows behaviour to be checked but not the training
+run to be re-derived. Re-derivation is a Class~I property.
+\item Auditing a loop is not the same as auditing a model: it requires the
+training run, the criterion and a replayable record, and only the last two
+are properties of the loop.
+\item Openness is a precondition for the argument of this book, not a
+substitute for the safeguards it argues for.
+\end{keytakeaways}

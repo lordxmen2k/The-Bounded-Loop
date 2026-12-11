@@ -1,0 +1,104 @@
+%% =====================================================================
+%  Chapter 22 -- The Record
+%% =====================================================================
+\chapter{The Economics of the Loop}
+\label{ch:22}
+
+\section{What a loop spends}
+\label{sec:22-spend}
+
+A self-improvement loop spends on three things, and they do not scale alike. It spends to generate candidates, to evaluate them, and to write the record down. Generation is the part the practitioner thinks about, because it is the part that feels like intelligence. Evaluation is the part that decides whether the loop pays, because it is charged once per candidate, and a loop that keeps the candidates of the previous round as well as the new ones multiplies its evaluation bill every round. The record is the cheapest of the three and the most valuable, and it is the one most often left out.
+
+The scale of the bill is worth putting a number on, because the ledger's quantities are otherwise dimensionless. The OLMo 2 paper (arXiv:2501.00656) records pretraining cost in the form the field uses: the approximate pretraining FLOPs of a run are about six times the number of training tokens times the model size, and that family is trained on up to six trillion tokens at scales of seven, thirteen and thirty-two billion parameters. One pretraining-scale iteration at the largest of those is therefore on the order of $1.2 \times 10^{24}$ FLOPs, which at a sustained rate of $10^{21}$ FLOPs per second is a little under twenty minutes of the largest accelerators that can be bought. Whether that is a sensible thing to spend on a single iteration of a loop is a separate question, and the rest of this chapter answers it. The arithmetic is here only to fix the unit: the cost of one iteration in this chapter is not a small number, and a loop that multiplies its evaluation bill by a constant factor every round multiplies a large number by that factor.
+
+\section{A model of the marginal iteration}
+\label{sec:22-model}
+
+Let the loop run for $T$ iterations. Write $c^{(i)}$ for the cost of the $i$-th iteration and $\Delta^{(i)}$ for the gain in the objective that iteration produces, and $J$ for the score of the candidate. Four assumptions carry the model, and each of them is stated so that it can be argued with.
+
+(A1) The objective has a ceiling. The score cannot exceed $J^{\max}$, and the loop starts at $J^{\mathrm{start}}$, so the total gain available to the loop is bounded by $J^{\max} - J^{\mathrm{start}}$.
+
+(A2) The cost per iteration grows geometrically, because the population of candidates the loop keeps and evaluates grows. The growth rate is $\gamma \geq 0$.
+
+(A3) The marginal gain decays geometrically, because the headroom under the ceiling shrinks as the loop approaches it. The decay rate is $\rho$, with $0 < \rho \leq 1$.
+
+(A4) One unit of the objective is worth $V$ units of cost, so an iteration pays when $V \Delta^{(i)} > c^{(i)}$.
+
+The two marginal quantities are then
+
+\begin{equation}
+c^{(i)} = c \, (1+\gamma)^{i-1},
+\qquad
+\Delta^{(i)} = \Delta \, \rho^{\,i-1},
+\label{eq:22-marginals}
+\end{equation}
+
+where $c$ and $\Delta$ are the cost and the gain of the first iteration, and the totals over a run of $T$ iterations are the two geometric series,
+
+\begin{equation}
+C(T) = c \, \frac{(1+\gamma)^{T} - 1}{\gamma},
+\qquad
+G(T) = \Delta \, \frac{1-\rho^{T}}{1-\rho}.
+\label{eq:22-totals}
+\end{equation}
+
+Read against the ceiling, $G(T)$ is bounded for every $T$: the objective is a stock, and the loop can only ever draw the stock down. Read against the budget, $C(T)$ grows without bound as $T$ grows. Those two facts, and not any appeal to what the loop is doing, decide the shape of the problem.
+
+\begin{theorem}{The paying horizon of a loop is finite}
+\label{thm:22-horizon}
+Assume (A1) to (A4), assume $0 < \rho < 1 + \gamma$, and assume $c > 0$. Then the set of iterations whose marginal value exceeds their marginal cost is a finite initial segment of the run, and its last member is
+\begin{equation}
+i^{*} = 1 + \frac{\ln\bigl(c / (V \Delta)\bigr)}{\ln\bigl(\rho / (1+\gamma)\bigr)}.
+\label{eq:22-stopping}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+An iteration pays when $V \Delta^{(i)} > c^{(i)}$. Substituting the two marginal forms and dividing through by $c (1+\gamma)^{i-1}$, which is positive, gives
+\begin{equation}
+\left(\frac{\rho}{1+\gamma}\right)^{i-1} < \frac{c}{V \Delta}.
+\label{eq:22-breakeven}
+\end{equation}
+Since $0 < \rho < 1+\gamma$, the ratio $q = \rho/(1+\gamma)$ lies strictly between zero and one, so the left-hand side of (\ref{eq:22-breakeven}) decreases strictly with $i$ and tends to zero. A strictly decreasing sequence that tends to zero is below any positive threshold for finitely many indices only, so the paying iterations form a finite initial segment. Solving $q^{i-1} = c/(V\Delta)$ for $i$ and taking logarithms gives the stated value of $i^{*}$, at which the marginal value is exactly the marginal cost. \qedsym
+\end{proof}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_economics.pdf}
+\caption{Compute per iteration against total gain, with diminishing returns.}
+\label{fig:economics}
+\end{figure}
+
+\section{Three numbers from the ledger}
+\label{sec:22-numbers}
+
+The model has parameters, and the ledger constrains three of them.
+
+The first is the share of the training signal that the loop produced at all. In the STaR paper (arXiv:2203.14465) the final model on CommonsenseQA was trained on 78.2 per cent of the dataset with rationale generation, plus an additional 8.5 per cent from rationalisation, for 86.7 per cent in total. The loop's own contribution is therefore 8.5 of 86.7 points, about 9.8 per cent of what the model was trained on; the other ninety per cent was human-annotated data that already existed. So a self-improvement loop is not a substitute for data. It is a way of extracting extra training signal out of data the designer already had, and the fraction of signal it can extract is bounded by the fraction of the corpus the model can already solve.
+
+The second is the attenuation of a local gain. The AlphaEvolve preprint (arXiv:2506.13131) reports an average 23 per cent speedup on the matrix multiplication kernels of a production training stack, and a corresponding reduction of about 1 per cent in the overall training time of that stack. If a component occupies a share $w$ of the total cost, then a local speedup $s$ of that component yields a global speedup of about $ws$ for small $ws$. Reading the two numbers together gives $w \approx 1/23$, about 4 per cent: the optimised kernels were roughly a twenty-third of the training bill. A loop that improves one component of a large system can therefore be a large improvement to that component and a rounding error in the system, and the ratio of the two numbers is the honest measure of which of the two a designer should care about.
+
+The third is the shape of the increments. SPIN's MT-Bench score moved from 5.94 to 6.46 to 6.65 to 6.78 (arXiv:2401.01335), so the second iteration returned about 37 per cent of the first iteration's gain and the third about 68 per cent of the second's. The self-rewarding loop's win rate moved from 9.94 to 15.38 to 20.44 per cent (arXiv:2401.10020), increments of 5.44 and 5.06 points, so its marginal gain was nearly constant and its $\rho$ is close to one. Three points do not determine a decay rate, and the ledger holds no series long enough to fit one. What the two series do establish is the sign of the exponent: in the record, $\rho$ is at most one, and in one of the two series it is below one.
+
+A fourth entry belongs here because it is the cheapest iteration in the record. The s1 result (arXiv:2501.19393) improves competition mathematics without retraining anything: the model, its data and its recipe are fixed, and the gain comes from spending more compute at inference on the same weights, with the reported 50 to 57 per cent on AIME24 an extrapolation of the measured curve. The cheapest iteration in the record is the one that does not change the model at all, and that is not a coincidence. It is the iteration for which $c$ is smallest, for which there is no verifier to re-run, and for which the commit phase has nothing to commit.
+
+\section{Where the loop stops paying}
+\label{sec:22-stops}
+
+The break-even index is a statement about the shape of the model, and the record fixes the sign of its terms. Under (A2) the cost per iteration grows because the candidate population grows: that is what the archive in the Darwin Godel Machine does (arXiv:2505.22954), keeping the agents worth keeping and sampling new candidates from them, and what the evolutionary search behind AlphaEvolve does with its population. Under (A3) the gain falls because the headroom falls. With $\rho$ at most one and $\gamma$ at least zero, the paying horizon is finite, and what ends the loop is a budget rather than the exhaustion of the objective.
+
+Two things do not compound, and the second is the one that decides the question. The first is the verifier. It is fixed before the loop starts, and it does not improve, because the loop is not permitted to write it. The second is the external data: the corpus that supplied STaR's answers, the demonstrations that supplied the win condition, the preferences that seeded the self-rewarding loop, the mathematical definition that supplied the objective of a program search. Each is an input the loop consumes and does not replace. The things that do compound --- the archive, the generated rationales, the improved kernel --- are artefacts, and they compound only for as long as their input holds.
+
+This is why the economics of a loop turn on a question that is not about the loop at all: how much headroom is left under the ceiling, and how fast the verifier's discriminating power falls as the population approaches it. A verifier that separates every pair of candidates never becomes less useful. A verifier that separates only a shrinking fraction of them becomes less useful exactly as the loop needs it more. The record contains one number that bears on this directly: the AlphaEvolve preprint reports that across more than fifty mathematical problems it rediscovered the best known construction in 75 per cent of cases and found a better one in 20 per cent. The remaining five per cent is the frontier, and the frontier is where the marginal gain per candidate lives.
+
+Sutton's Bitter Lesson (richard-sutton.com/in-the-world/the-bitter-lesson, 13 March 2019) states the general form of the same point: the binding constraint on an improvement loop is compute and the environment rather than self-description. And the no-free-lunch statement of Wolpert and Macready (DOI 10.1109/4235.585893) is the formal reason the horizon is finite. Over a finite class of candidate problems, a search that is going to pay at all has to be told which problems are worth searching, and that instruction is a piece of information the loop cannot supply for itself.
+
+The stopping rule has to be set before the loop runs and enforced by something the loop cannot write, and here the division of labour matters. The loop can measure $\Delta^{(i)}$ and $c^{(i)}$ without help, so the improvement threshold below which it halts is computable from inside the loop. The value $V$ is not: it is the designer's judgement about what a unit of the objective is worth, and a loop permitted to supply that judgement would be deciding what counts as an improvement while also producing the candidates that count as improvements. That is the bounded loop of Chapter~\ref{ch:35}, and it is a safeguard rather than an optimisation: it is the recognition that the loop needs an oracle about the value of its own output, and that the oracle is exactly the thing the loop must not be allowed to supply.
+
+\begin{keytakeaways}
+\item A loop spends on generation, on evaluation and on the record; evaluation is charged per candidate and so scales with the population the loop keeps.
+\item With a geometrically growing cost, a geometrically decaying gain and a bounded objective, the set of iterations that pay is finite, and its last member is computed in \ref{eq:22-stopping}.
+\item The ledger bounds three parameters: the loop produced about 9.8 per cent of one training set; a 23 per cent local speedup became a 1 per cent global saving; and the marginal gain never rose.
+\item What compounds is the artefact --- the archive, the generated data, the improved code. What does not is the verifier, and what does not is the external data.
+\item The budget, not the objective, is what stops a loop, and the judgement that sets it is the designer's, not the loop's.
+\end{keytakeaways}

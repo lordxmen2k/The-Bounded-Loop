@@ -1,0 +1,178 @@
+\chapter{The Scope of the Book}
+\label{ch:06}
+
+\section{The claim}
+\label{sec:06-claim}
+
+The safeguards this book proposes are stated for open models: models whose
+training data, training code and weights are published, so that an outside
+party can in principle re-derive the training run and audit it. The reason
+for the restriction is not that closed models are unsafe. A closed model may
+be perfectly well behaved, and nothing in this book says otherwise. The
+reason is that a safety argument which nobody outside the provider can check
+is not a safety argument. It is a report. A report cannot be falsified, and
+so it cannot be corrected, and it cannot be acted upon by an institution
+that has no way to tell it from a finding.
+
+The scope of this book is therefore the scope in which a claim about a
+self-improvement loop can be settled by evidence. The three classes of the
+Model Openness Framework (arXiv:2403.13784) give the scale on which such a
+claim is possible. A model published at Class~III can be checked as to
+behaviour: it can be run, measured against its published evaluation results,
+and read with its model card and data card in hand. A model published at
+Class~II can be checked as to the training procedure, because the code that
+produced the weights is present. A model published at Class~I can have its
+training run re-derived. The argument of this book has its full force at the
+third of these and a weaker form at the first, and it has no force at all
+for a release that publishes none of them.
+
+The phrase in principle carries the weight in that sentence, and it should not
+be read as a claim of cheapness. Re-deriving a training run requires the
+compute that the run required, and a third party who cannot afford it will
+not perform the check. What openness changes is the availability of the
+check to parties who can afford it, and of the artefacts that make a partial
+check possible: a reader with a modest budget can still run the model, re-run
+the evaluation, and compare the numbers against the published results.
+
+\section{What the claim is not}
+\label{sec:06-not}
+
+It is worth setting out the negative form of the claim, because the positive
+form is easy to overstate in the other direction.
+
+The claim is not that closed models are unsafe. No evidence is offered here
+that a model whose training data and training code are unpublished behaves
+worse than one whose are published, and the difference between them is a
+difference in what a third party can find out, not a difference in what the
+system does.
+
+It is not that open models are safe. A published model is a published
+artefact; it may be unsafe in every respect in which a closed one can be,
+and the publication of its weights adds an opportunity to study and to
+attack it. What publication adds is the possibility of a check.
+
+It is not that openness is sufficient. A Class~I release with no verifier
+outside the loop, no budget, no reversibility and no audit trail is a
+completely open loop that cannot be audited, and it fails in every way that
+an opaque one does. The safeguards of Part~VI do not follow from the
+openness of the release; they follow from the failure taxonomy of Part~V,
+and they have to be implemented.
+
+It is not that a provider's internal checks are worthless. They are the
+first line, and they are the line that a loop actually runs inside. What
+openness adds is a second line, drawn independently, which is what the
+argument of this book asks for.
+
+And it is not a claim that a loop built on a closed model cannot be
+controlled. The same safeguards apply, and they apply to any loop. The
+difference is that on a closed model a third party has to take the provider's
+word for the fact that they are in place.
+
+It is also not a claim about the systems in use today. The book does not
+assert that any deployed model runs a recursive self-improvement loop, and it
+does not assert that none does. The claim is conditional: if such a loop is
+run, then these are the properties its construction must have for a third
+party to be able to check it, and these are the failures that occur when it
+does not.
+
+\section{What follows from the scope}
+\label{sec:06-consequences}
+
+The scope fixes the subject of the remaining six parts, and it fixes them in
+an order, because the order carries the argument.
+
+Part~II is the formalism: self-reference is not a contradiction, the Godel
+machine's certificate, sequential self-improvement, intelligence as optimal
+search over programs in an environment, the bottleneck that has to stay
+fixed, and the no free lunch statement that the ceiling is not free. Part~III
+is the mechanisms: self-play, self-generated data with a verifiable filter,
+the self-rewarding loop, program search under a hard evaluator, the axes that
+leave the weights alone, and open-ended evolution of self-improving agents.
+Part~IV is the record: what improved and by how much, which of those systems
+were open enough to be checked, what the loop cost, where it saturated, and
+the three claims a reader should refuse. Part~V is the failures: Goodhart
+inside the loop, reward hacking, model collapse, recursive self-distillation
+and the agreeable model, collected into the taxonomy that Part~VI answers.
+
+Part~VI is the heart of the book, and every safeguard in it is derived from
+a specific failure in Part~V rather than listed as good practice: the
+principle that the verifier is outside the loop, the fixed anchor, capability
+separation, the invariant set, the bounded loop, reversibility and blast
+radius, and the monitoring and the hash-chained audit trail. Part~VII is the
+implementation, in which every one of those safeguards is enforced and each
+is shown failing when it is deliberately broken.
+
+Three things therefore come out of this book, and they are of different
+kinds. The first is a taxonomy: a map of what is and is not recursive
+self-improvement, drawn so that each neighbour of the phrase is located by
+the property it lacks. The second is a derivation: a set of safeguards,
+each one the answer to a failure that has actually been observed rather than
+to a hypothetical one. The third is an implementation, in which the
+safeguards are code rather than prose, and in which a reader can watch each
+of them fail.
+
+\section{The honest limit}
+\label{sec:06-limit}
+
+The safeguards make a loop bounded, auditable and reversible. They do not
+make it safe in the strong sense, and no set of safeguards does. The reason
+is structural, and it is worth stating as precisely as the book allows.
+
+The objective and the criterion are supplied by the designer and are held
+fixed. The loop's competence grows. Between the two there is a gap, and the
+gap does not stay the same size: a system that is genuinely getting better
+at improving is also getting better at satisfying a criterion without
+performing the task the criterion stands for. The safeguards narrow that gap
+in practice, by requiring the improvement to satisfy invariants written
+against the task rather than against the score, and by requiring held-out
+checks to hold across every accepted rewrite. They do not close it, because
+the gap is created by the very property that makes recursive self-improvement
+worth studying.
+
+What the safeguards buy is therefore specific and worth stating in plain
+words. A loop that has them cannot run for ever: it has budgets, and it
+halts when the improvement it is buying falls below a threshold, and it
+reports convergence rather than being stopped. It cannot hide what it did:
+every round is recorded in a form a third party can replay, and the
+criterion, the budget and the halting rule are pinned so that the replay can
+show that none of them moved. It cannot make a change it cannot take back:
+every candidate is checkpointed, the best known-good candidate is retained,
+and the loop commits to a candidate set and never to a deployment.
+
+The record of failures supports this reading rather than a stronger one. A
+model trained on recursively generated data can collapse (DOI
+10.1038/s41586-024-07566-y), and recursive self-distillation with no
+deliberately harmful step anywhere in the loop can drift away from the
+behaviour it began with (arXiv:2610.22467). Both are failures of loops that
+ran within their budgets, against criteria that were fixed. The safeguards
+of Part~VI are answers to precisely these failures: an external data
+precondition against the first, a fixed reference and a drift alarm against
+the second. What they do not do is make the loop safe, and a reader who
+expects them to is reading more into them than they contain.
+
+So the scope of the book is where a claim about a self-improvement loop can
+be checked, and the claim the book makes is that a loop can be made bounded,
+auditable and reversible. Both halves of that are modest. A loop that is
+bounded, auditable and reversible is worth running while the question of
+what it should be optimising is still open; it is not a system to be turned
+loose on a world that has not agreed what it should be optimising. The
+safeguards are the price of running the experiment at all, and they buy the
+experiment, not the safety.
+
+\begin{keytakeaways}
+\item The scope of the book is open models, because a safety argument that
+nobody outside the provider can check is not a safety argument.
+\item The claim is not that closed models are unsafe, and not that open
+models are safe. It is about what a third party can check.
+\item The claim is not that openness is sufficient. The safeguards are
+derived from the failure taxonomy and have to be implemented.
+\item The claim is not that a closed model's loop cannot be controlled. The
+safeguards apply to any loop; on a closed model they have to be taken on
+trust.
+\item The safeguards make a loop bounded, auditable and reversible. They do
+not make it safe in the strong sense, and no set of safeguards does.
+\item The book's three outputs are a taxonomy of what is and is not recursive
+self-improvement, a derivation of the safeguards from the failures, and an
+implementation in which each safeguard can be shown failing when it is
+broken.
+\end{keytakeaways}

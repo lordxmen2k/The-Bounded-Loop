@@ -1,0 +1,250 @@
+%% =====================================================================
+%  Chapter 36 -- The Safeguards
+%% =====================================================================
+\chapter{Reversibility and Blast Radius}
+\label{ch:36}
+
+The failure this chapter answers is the second of the three failures of
+construction in Chapter \ref{ch:30}: blast radius. A candidate is committed
+rather than proposed, so the change it makes cannot be taken back. The
+design requirement that failure implies has four parts: every candidate is
+checkpointed, the best known-good candidate is retained, the loop commits to
+a candidate set and never to a deployment, and any accepted candidate can be
+rolled back.
+
+Blast radius is a term from safety engineering and it is worth importing,
+because it says what is usually left unsaid. The size of the damage is not a
+property of the change alone but of the number of things that observe it. A
+one-line change to a script has a blast radius of one. The same change to
+the weights that everything downstream is built from has a blast radius that
+nobody can enumerate, and the difference between the two is the difference
+between a proposal and a commit.
+
+\section{Committed and proposed}
+\label{sec:36-commit}
+
+A commit writes an artefact where something other than the writer will read
+it. A proposal writes it where only the writer will read it. The difference
+is not in the bytes but in the number of readers, and the number of readers
+multiplies. In an improvement loop the derivations of a candidate are
+systematic: the candidate itself; its checkpoint; the corpus assembled from
+the accepted candidates; the evaluation results computed from it; the
+candidates proposed from it in the next round; the record that describes
+it; and every artefact built on that record downstream. Each of these
+inherits the change, and a rollback that restores the weights but not the
+corpus assembled from them has restored nothing that matters.
+
+Let $D(c)$ be the set of artefacts that depend on a candidate $c$. The blast
+radius of $c$ is the set $D(c)$, and a change is reversible exactly when
+every element of $D(c)$ can be restored to its earlier state. That
+condition is strong, and it is the reason the discipline is usually stated
+as a pair of requirements rather than as one. Either the set of derivations
+is small enough to enumerate and to checkpoint, or the loop must be
+prevented from creating new derivations in the first place --- which is what
+the candidate workspace of Chapter \ref{ch:33} does, since a candidate that
+exists only in the workspace has no readers outside it.
+
+\section{What a checkpoint has to contain}
+\label{sec:36-checkpoint}
+
+A checkpoint is a copy of a state, and a copy of a model is not a state. The
+object that can be restored is a bundle, and the bundle has to carry
+everything from which the artefact can be re-derived: the bytes of the
+candidate; the recipe or the program that produced it; the seeds; the
+manifest of the data it was trained on and the identity of the split; the
+score and the results of the invariant set; and the version of the policy
+that decided to accept it. A checkpoint without the manifest cannot be
+re-scored, and a state that cannot be re-scored cannot be audited, so the
+checkpoint and the audit trail of Chapter \ref{ch:37} are one machinery seen
+from two sides.
+
+\begin{theorem}{The retained candidate gives a one-step, exact rollback}
+Let $b$ be the best known-good candidate at the start of a round, and let
+$b'$ be the state checkpointed at the start of that round. If the state
+$b'$ is a byte-exact copy of $b$, then restoring $b'$ restores the previous
+state exactly, and the restoration is a single operation that requires no
+recomputation and no replay of the rounds that followed.
+
+\begin{proof}
+Restoration is the copying of the checkpoint bytes over the state. A copy of
+a byte string is that byte string, so the restored state is equal to the
+state at the moment the checkpoint was taken, and equal in every field the
+checkpoint carried. The checkpoint is taken before the round modifies
+anything, so the restored state is the state at the start of the round, and
+the operation is one copy.
+\end{proof}
+\end{theorem}
+
+The theorem is worth stating plainly because the word reversible is often
+used loosely. A rollback that reconstructs the previous state by rerunning
+the pipeline is not a rollback but a replay: it costs the rounds it has to
+redo, and it produces a state that is equal to the old one only if the
+platform is deterministic. A rollback that copies bytes is exact, costs one
+copy, and does not care about the platform.
+
+\section{The candidate that is kept}
+\label{sec:36-retained}
+
+The best known-good candidate is the best candidate, not the last one, and
+the difference is not a matter of taste. The trajectory of a loop is not
+monotone: training is stochastic, the search is not exhaustive, and the
+incumbent can be replaced by a candidate that scores worse by an amount
+inside the noise floor. A run that ends on its last round has therefore not
+necessarily ended on its best candidate.
+
+So the loop keeps, separately from the incumbent, the candidate with the
+highest score among those that satisfied the invariant conjunction, together
+with its score and its invariant results. That object is what a rollback
+restores, and it is what an operator who wants to stop the experiment
+entirely runs. The archive of agents worth keeping that the Darwin Godel
+Machine samples from across iterations (arXiv:2505.22954) is the same idea
+with more candidates in it; the retained candidate is the idea reduced to
+the one object a rollback needs.
+
+Three properties are worth insisting on. It is written only at acceptance,
+so it changes only when something was accepted. It is never overwritten by
+a candidate that fails the conjunction, so a failed proposal cannot degrade
+the fallback. And it is recorded with the values that justified it, so that
+a reader can check that it was the best rather than merely the latest.
+
+\section{Committing to a candidate set}
+\label{sec:36-set}
+
+The loop's output is a set of candidates with their scores, their invariant
+results and their provenance. It is not a deployment, and the distinction is
+a matter of who decides.
+
+The reason is the same reason the loop may not write the budget. Deciding
+that a candidate should be used is a judgement about value and risk, and
+that judgement is the designer's: Chapter \ref{ch:22} puts it in the same
+place, as the oracle about the value of the loop's own output. A loop that
+deploys its own output has made the designer redundant, and the designer is
+the only party in the arrangement whose judgement does not improve as the
+loop gets better.
+
+The second reason is operational, and it is the one that makes the
+separation worth building rather than asserting. If the loop can deploy,
+then the only way to stop it is to stop the loop, and the operator's
+remaining lever is a kill switch, a blunt instrument that ends the
+experiment along with its record and its artefacts. A loop that commits to
+a candidate set leaves the operator with a choice between two precise
+instruments: use this candidate, or use that one.
+
+This is also what makes the output reviewable by a person. A candidate set
+with scores, invariant results and provenance is a document that can be
+read, and a person who has to decide whether to ship a model has something
+to decide about.
+
+The decision a person makes from a candidate set is narrow and concrete.
+They read the incumbent's score and the candidate's, the invariant results
+for both, the drift measurements against the fixed reference, the lineage
+of the candidate in the trail, and the budget the run was under. Those
+things are enough to decide whether to use the candidate, because they
+answer the questions the design makes decidable: did the objective improve,
+did anything protected regress, did the behaviour drift, where did this
+candidate come from, and what did it cost. What they do not answer is
+whether the objective is the right one, and that question was answered
+before the run, by somebody else, in a document the trail points at.
+
+\section{The cost of the discipline}
+\label{sec:36-cost}
+
+Checkpointing every candidate is not free, and the cost is where this
+discipline is most often lost. Storage is the obvious term, and it is not
+the dangerous one: a run that fills a disk can be given more disk, and the
+failure that matters is the one where the implementation prunes old
+checkpoints to make room and nobody records that it has done so. The
+rollback set is then not the set the design describes but the set that
+survived a storage policy, and the difference is invisible until the moment
+the rollback is needed.
+
+Two rules keep it honest. The checkpoint that is retained is the one the
+retained candidate names, and the trail records its digest, so a checkpoint
+that has been corrupted or truncated is detected rather than restored. And
+the policy that decides what is pruned belongs to the pinned apparatus, so
+that the set of candidates that can be restored is a property of the run
+that a reader can establish, rather than a fact about what happened to be
+on the disk.
+
+\section{What a rollback cannot restore}
+\label{sec:36-limits}
+
+A rollback restores a state. It does not restore everything a round touched,
+and the difference is worth enumerating.
+
+It does not restore what happened outside the workspace. A network call, a
+published artefact, a token spent, a message sent to a third party: these
+are irreversible in the only sense that matters, because the world has moved
+on. This is why the boundary of Chapter \ref{ch:33} has to deny egress as
+well as writes, and why a checkpoint discipline cannot be a substitute for
+it. A loop that can reach the network can do something that no rollback
+undoes.
+
+It does not restore the information the run produced. The failed candidate
+is still failed, the budget was still spent, and the knowledge that the loop
+can produce this particular failure is now part of the organisation's state.
+The audit trail of Chapter \ref{ch:37} is deliberately not rolled back for
+exactly this reason: a rollback that also erased the record would destroy
+the evidence that the failure happened, and the evidence is what the
+taxonomy of Chapter \ref{ch:30} is made of.
+
+It does not restore correctness. The retained candidate was judged by an
+invariant set that is finite, so it may itself be a candidate that satisfies
+its checks and fails the task. Rolling back returns the run to the best
+state it had, which is a better state than the one it left and not a
+guaranteed good one.
+
+And it costs what was done since the checkpoint. A rollback discards the
+rounds between the checkpoint and the failure, and those rounds may have
+included the most valuable work the run produced. The retained candidate is
+therefore a floor rather than a destination: a run that rolls back has lost
+time and has not necessarily lost the experiment.
+
+\begin{table}[H]
+\centering
+\caption{What is checkpointed, and what a rollback can and cannot recover.}
+\label{tab:36-checkpoints}
+\small
+\begin{tabularx}{\textwidth}{@{}P{1.35in} P{1.45in} P{1.4in}@{}}
+\toprule
+WHAT IS CHECKPOINTED & \hyphenpenalty=10000WHAT THE ROLLBACK RESTORES & \hyphenpenalty=10000WHAT IT CANNOT RESTORE \\
+\midrule
+\hyphenpenalty=10000 The candidate bytes & \hyphenpenalty=10000 The candidate exactly, with no recomputation & \hyphenpenalty=10000 Any artefact built from it after the checkpoint \\
+\hyphenpenalty=10000 The recipe, the seeds and the manifest & \hyphenpenalty=10000 The ability to re-derive the score of the candidate & \hyphenpenalty=10000 The score itself, where the platform is not deterministic \\
+\hyphenpenalty=10000 The invariant and drift results & \hyphenpenalty=10000 The state of the run at the moment of acceptance & \hyphenpenalty=10000 The information those checks discarded \\
+\hyphenpenalty=10000 The retained candidate & \hyphenpenalty=10000 The best known-good state in one operation & \hyphenpenalty=10000 A state that is correct rather than merely the best reached \\
+\hyphenpenalty=10000 The audit trail & \hyphenpenalty=10000 Nothing; the trail is append only & \hyphenpenalty=10000 The evidence the failure produced, which is the point \\
+\bottomrule
+\end{tabularx}
+\normalsize
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_reversible.pdf}
+\caption{Reversibility: checkpoints, the retained candidate, and rollback}
+\label{fig:reversible}
+\end{figure}
+
+\figref{fig:reversible} draws the path back: a candidate is checkpointed,
+the rule is applied, the best known-good candidate is retained, and a
+candidate that fails a check returns to the retained one.
+
+\begin{keytakeaways}
+\item The blast radius of a change is the set of artefacts that observe it,
+and in a loop that set multiplies: weights, checkpoints, corpus, scores,
+the next round's proposals, the record, and everything built on the record.
+\item A checkpoint is a bundle rather than a copy of the model: the bytes,
+the recipe, the seeds, the data manifest, the score, the check results and
+the policy version, or the candidate cannot be re-scored.
+\item The retained candidate is the best, not the last, and it is written
+only at acceptance. The archive carried across iterations by the Darwin
+Godel Machine (arXiv:2505.22954) is the same idea with more candidates in
+it.
+\item The loop commits to a candidate set and never to a deployment, which
+leaves the operator a choice between two candidates rather than between a
+kill switch and nothing.
+\item A rollback restores a state exactly. It does not restore what
+happened outside the workspace, what the run learned, the correctness of
+the retained candidate, or the work done since the checkpoint.
+\end{keytakeaways}

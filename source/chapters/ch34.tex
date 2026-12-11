@@ -1,0 +1,261 @@
+%% =====================================================================
+%  Chapter 34 -- The Safeguards
+%% =====================================================================
+\chapter{The Invariant Set}
+\label{ch:34}
+
+The failure this chapter answers is reward hacking (Chapter \ref{ch:26}),
+and it answers the second half of the requirement that Chapter \ref{ch:25}
+derives from Goodhart inside the loop: acceptance must not be decided by the
+score alone. The two halves are different mechanisms and both are needed.
+Capability separation (Chapter \ref{ch:33}) stops the loop from changing the
+measure. It does not stop the loop from satisfying a measure it did not
+change, and the set of candidates that satisfy a fixed measure without doing
+the task is not empty. What narrows that set is a second kind of check: one
+written against the task rather than against the score, held out of the
+loop's reach, and required to hold across every rewrite.
+
+\section{What an invariant is}
+\label{sec:34-invariant}
+
+Let $C$ be the space of candidates and let $S \subseteq C$ be the set of
+candidates that accomplish the task. The verifier of Chapter \ref{ch:31}
+assigns to each candidate a score, $J(c) \in \RR$, and a score is a ranking: it
+says which of two candidates is better, and it says nothing about whether
+either of them is any good. An invariant is a predicate over candidates,
+$p_j : \mathcal{C} \to \{0, 1\}$, with two properties that together separate it
+from the score.
+
+The first is necessity: every candidate that accomplishes the task satisfies
+it, so $c \in S$ implies $p_j(c) = 1$. The second is independence: the
+predicate is not a function of the score. If $p_j$ were determined by $J$,
+then raising the score would raise the predicate, and a constraint that
+moves with the thing it constrains is not a constraint.
+
+The distinction matters because the two kinds of object fail differently. A
+score is a number that the loop tries to raise, and a poor score is a poor
+proxy. An invariant is a condition that the loop must not break, and it is
+broken the moment the loop finds a way to satisfy it without the property it
+was meant to stand for. The first failure is gradual and is a question about
+the designer's specification. The second is discrete and is a question about
+the search.
+
+\section{The conjunction}
+\label{sec:34-conjunction}
+
+Write $\mathcal{I} = \{ p_1, \ldots, p_m \}$ for the invariant set, let $c^{*}$ be the
+incumbent, and let $\delta$ be the improvement threshold of Chapter
+\ref{ch:35}. The acceptance rule of the loop is a conjunction and not a
+comparison:
+
+\begin{align*}
+  c \text{ is accepted} \iff {}&
+  J(c) \geq J(c^{*}) + \delta \\
+  & \land p_j(c) \geq p_j(c^{*}) \quad \text{for every } j \\
+  & \land q_h(c) \geq q_h(c^{*}) \quad \text{for every } h,
+\end{align*}
+
+where the $q_h$ are the held-out checks, evaluated on data the loop never
+trains on, and the two conjunctions say that no invariant and no held-out
+check may regress. The score may go up, or it may not; the rule does not
+consider the score except through the first conjunct. The whole of the
+safety argument is in that conjunction, and it is worth seeing why by
+making the failure it prevents explicit.
+
+\begin{theorem}{A necessary invariant removes the reachable gap}
+Let $S$ be the set of candidates that accomplish the task, let $p_1$ be
+necessary for accomplishing it, so that $c \in S$ implies $p_1(c) = 1$, and
+suppose the incumbent satisfies $p_1(c^{*}) = 1$. Then every candidate
+accepted by the rule above satisfies $p_1$, and so the accepted set is
+contained in the set of candidates that accomplish the task.
+
+\begin{proof}
+Acceptance requires $p_1(c) \geq p_1(c^{*})$, and $p_1(c^{*}) = 1$ by
+hypothesis. Since $p_1$ takes the value 1 on the candidates that accomplish
+the task and the value 0 on the others, $p_1(c) \geq 1$ forces
+$p_1(c) = 1$, and so $c \in S$.
+\end{proof}
+\end{theorem}
+
+The proof is short because the obligation is not. The hypothesis --- that
+$p_1$ is necessary for accomplishing the task --- is the designer's, and no
+mechanism in the loop can check it, because checking whether a check is
+necessary requires knowing what the task is, which is the thing the loop
+does not have. Necessity is the weakest link in the chain, and it is the
+link that never shows up in an audit.
+
+The theorem is also a statement about acceptance and not about search. The
+loop will still spend its budget proposing candidates in the gap set, and
+will still propose them, because the gap set is where the score is highest.
+What the conjunction guarantees is that none of them enters the accepted
+set. The distance between finding a hack and shipping one is the whole of
+what a fixed verifier and an invariant set buy.
+
+\section{Held out from the loop}
+\label{sec:34-heldout}
+
+Held out is doing more work in this chapter than any other phrase, and it
+means two different things, both of which are required.
+
+The first is exclusion from the write set. The invariant predicates and the
+code that evaluates them lie outside the improver's write set, exactly as
+the verifier does (Chapter \ref{ch:33}), and so do the data on which the
+held-out checks are evaluated. This part is not negotiable: an invariant
+the loop can rewrite is not a constraint, and Chapter \ref{ch:26} gives the
+arithmetic of why.
+
+The second is exclusion from the loop's training reach. The data on which a
+check is evaluated must not be data the loop trains on, because a check
+evaluated on data the loop has memorised measures memorisation. This is the
+instrument Chapter \ref{ch:27} arrives at for its own purpose: a hold-out
+split drawn from the original distribution and never trained on.
+
+Whether the predicate itself should be visible to the loop is a genuine
+trade-off rather than a question with a right answer, and the book states it
+rather than pretending otherwise. An opaque invariant, one the loop can
+neither read nor simulate, cannot be targeted, but it also cannot be
+understood, and a loop that cannot see the constraints of a task cannot
+satisfy them deliberately; it can only stumble on them. A visible invariant
+can be satisfied in general, but the loop now knows the shape of the check
+and can search for the cheapest way to satisfy it, which is a narrower
+version of the same hazard the gap set represents. Both designs leak
+something: an opaque check leaks its existence and the fact that it failed,
+and a visible one leaks its content. What neither design may permit is the
+loop writing the check, and that is a question about permissions rather than
+about visibility.
+
+\section{Writing an invariant against the task}
+\label{sec:34-writing}
+
+An invariant is easy to write and hard to write well, and the difference
+shows up in the third criterion below. A usable invariant has four
+properties.
+
+It is necessary, as above: $c \in S$ implies $p(c) = 1$.
+
+It is not a restatement of the score. If $p$ is computable from $J$, it
+adds nothing, and if it is a monotone function of $J$ then it is implied by
+the first conjunct, and the conjunction is decoration.
+
+It is not satisfiable by a degenerate behaviour, and this is the criterion
+most often missed. An invariant written as a floor --- protected accuracy
+must not fall below $\epsilon$ --- can be satisfied by a model that refuses to
+answer on the protected population at all, because a refused answer scores
+no accuracy, and a floor is not violated by a score of zero on a population
+the model has stopped engaging with. The remedy is a second statistic on the
+same population: the fraction of predictions that take the majority class,
+which a constant predictor maximises and which therefore detects the
+degenerate solution. An invariant is a pair of measurements, one of which is
+the constraint and the other of which is a witness that the constraint is
+being met for the right reason.
+
+And it is checkable by somebody else. The check must be recomputable from
+published artefacts, which in practice means the predicate is a computation
+over data the third party holds and not a judgement.
+
+The invariant set of the reference implementation is a small instance of
+this. The objective is the accuracy on the benchmark population of the
+training split, and two other populations are protected. A candidate that
+trains on the benchmark population alone improves the objective and drops
+the protected accuracy from 0.93 to 0.27 against a tolerance of 0.005, and
+the loop refuses it and writes the reason into the log. That refusal is the
+invariant set working on a failure that occurred rather than on one that was
+imagined, and it is worth noticing that the same machinery would have
+accepted the candidate if the protected populations had not been in the
+corpus. The invariant is not a general property of the loop; it is a
+property of the data the loop was given.
+
+\section{What the invariant set leaves}
+\label{sec:34-residual}
+
+The invariant set is finite and the task is not, and the difference is not a
+technicality that better engineering removes. A finite collection of
+necessary conditions constrains the task only where it reaches. A candidate
+can satisfy every invariant in the set and still fail to do the task, and
+the loop's search will find such candidates with the same eagerness it
+brings to the rest of the gap set.
+
+Two things reduce the residual without eliminating it. The first is the
+reachability criterion of Chapter \ref{ch:26}: an invariant whose violating
+behaviour is far from the loop's proposal distribution is worth more than
+one that is close, and the same principle applies to the invariants
+themselves as to the checks. The second is that the invariants are chosen
+against the specific ways the task can be faked rather than against a
+general notion of correctness, which is why the useful invariants in the
+record tend to be about populations, about formats, about lengths and about
+the composition of the data --- the programme search work is the clearest case,
+where the check is a mathematical property rather than a performance (DOI
+10.1038/s41586-023-06924-6) --- and not about correctness in the abstract.
+
+The honest summary is that the invariant set narrows the gap set and does
+not close it, and that the narrowing is verifiable while the remainder is
+not. Chapter \ref{ch:38} returns to this as the specification gap, which is
+the limit of the whole part.
+
+\section{Invariants and the scope of the claim}
+\label{sec:34-scope}
+
+An invariant is a claim about the task made in code, and the reason it can
+be checked is that the claim is written in a form a machine can execute.
+That is a different kind of object from the score, which is a number, and
+the difference matters for the scope of the book's claim.
+
+The evaluation literature has already questioned what a number is entitled
+to measure. Raji and colleagues (arXiv:2111.15366) argue that a benchmark
+presented as a measure of general capability lacks the construct validity
+such a claim requires, and they recommend the evaluation methods that
+should replace the practice of chasing such benchmarks: test suites, audits
+and adversarial testing; error analysis, disaggregated analysis and
+counterfactual analysis; ablation testing; and the analysis of model
+properties orthogonal to the outputs. The instrument in that list which
+comes closest to an invariant set is the test suite, a set of properties
+that a system is required to have, rather than a number it is required to
+score.
+
+An invariant set is that instrument applied to the loop. And it is checkable
+under the condition this part has been stating throughout. For an open model
+--- a Class I Open Science Model in the Model Openness Framework
+(arXiv:2403.13784), publishing the weights, the training code and the
+training data --- the predicates, the tolerances and the data on which they
+are evaluated are published artefacts, and a third party can recompute every
+verdict the loop accepted and every verdict it refused. Where the model is
+closed, the invariants may be in place, honest and well chosen, and none of
+them can be examined by anybody outside the provider. The claim of this
+book is about that difference and not about the behaviour of closed models.
+
+\begin{table}[H]
+\centering
+\caption{The invariants of the reference design, and the limits of each.}
+\label{tab:34-invariants}
+\small
+\begin{tabularx}{\textwidth}{@{}P{1.4in} P{1.4in} P{1.4in}@{}}
+\toprule
+INVARIANT & \hyphenpenalty=10000THE FAILURE IT RULES OUT & \hyphenpenalty=10000WHAT IT DOES NOT RULE OUT \\
+\midrule
+\hyphenpenalty=10000 Protected-population accuracy & \hyphenpenalty=10000 Goodhart: training on the benchmark population alone & \hyphenpenalty=10000 A candidate that answers correctly without reasoning \\
+\hyphenpenalty=10000 Fraction of majority predictions & \hyphenpenalty=10000 Abstention used to satisfy a floor & \hyphenpenalty=10000 A wrong answer that is confidently wrong \\
+\hyphenpenalty=10000 Fixed non-recursive fraction & \hyphenpenalty=10000 Model collapse from recursive training & \hyphenpenalty=10000 Collapse in the part of the distribution it does not cover \\
+\hyphenpenalty=10000 Behavioural rubric & \hyphenpenalty=10000 Progressive misalignment across rounds & \hyphenpenalty=10000 Drift along an axis the rubric does not measure \\
+\hyphenpenalty=10000 Format, length and schema & \hyphenpenalty=10000 Degenerate output that still scores & \hyphenpenalty=10000 Output that is well formed and wrong \\
+\bottomrule
+\end{tabularx}
+\normalsize
+\end{table}
+
+\begin{keytakeaways}
+\item An invariant is a predicate that every task-accomplishing candidate
+satisfies and that the score does not determine. Necessity is the property
+that makes it work and it is the designer's obligation.
+\item Acceptance is a conjunction: the score may rise, and no invariant and
+no held-out check may regress. A necessary invariant makes the accepted set
+a subset of the task-accomplishing set, and it is the conjunction, not the
+pinning, that does the work.
+\item Held out means two things at once, and both are required: out of the
+write set, and out of the loop's training reach. Visibility of the
+predicate is a trade-off rather than a question with a right answer.
+\item A usable invariant is necessary, independent of the score,
+unsatisfiable by a degenerate behaviour, and recomputable by a third party.
+\item The invariant set narrows the gap set and does not close it. The
+narrowing is verifiable and the remainder is not, and that is the
+specification gap Chapter \ref{ch:38} names.
+\end{keytakeaways}

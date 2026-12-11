@@ -1,0 +1,259 @@
+\part{The Formalism}
+\chapter{Self-Reference Is Not a Contradiction}
+\label{ch:07}
+
+\section{The Object of Worry}
+\label{sec:07-object}
+
+The phrase ``recursive self-improvement`` invites an objection before any
+mathematics is done. A system that rewrites its own improving procedure
+appears to describe itself, and self-description is where the classical
+paradoxes live: the liar says of itself that it is false, and the sentence
+seems to be affirmed and denied at once, so that the whole thing collapses.
+If a program rewrites itself, does it not do the same thing?
+
+It does not, and the reason is small. A program that reproduces its own
+source does not assert anything. The liar's paradox needs a sentence that
+refers to itself and claims a falsehood, and it fails because the claim is
+false; the self-reference is not the problem, the falsehood is. A program
+that prints its own text makes no claim at all, such programs exist, they
+are called quines, and they are written every day by people who are not
+looking for a paradox. Most of the heat in this literature comes from
+carrying the liar's problem over to a problem it does not have.
+
+There is a second reason the parallel fails, and it is about semantics.
+The liar's sentence is a sentence with a truth value, and the paradox is
+that it is forced to have two. A program has no truth value: it has
+behaviour on inputs. The question of whether a program asserts anything
+false has no answer, because there is nothing to assert. What a
+self-referential program has is a behaviour, and Kleene's theorem is a
+statement about behaviours: it says that the behaviour can be defined
+without contradiction. Everything else in this chapter is about how far
+that observation reaches.
+
+The question can be put in a form that admits an answer. Let
+$\mathcal{W}$ be the space of things that can do the improving:
+programs, weight vectors, policies, whatever the loop manipulates. An
+improvement step is a partial function $f: \mathcal{W} \to \mathcal{W}$;
+it is partial because a step may fail on a given input, and that failure
+carries information. The loop is then the orbit of $\mathcal{W}$ under
+$f$,
+
+\[
+  W_0 \;\mapsto\; f(W_0) \;\mapsto\; f(f(W_0)) \;\mapsto\; \cdots
+\]
+
+Three questions follow, and they organise the rest of this part. Is the
+recursion well defined? A definition that refers to itself can be
+contradictory, and the answer to that question is a theorem from the 1930s.
+What does the sequence do? Does it converge, diverge or accelerate, and
+what does each step cost? And how does the loop know that it is improving?
+Every candidate needs a verdict, and the verdict is never supplied for
+free.
+
+This chapter takes the first question. It gives the theorem that removes
+the objection, and then it takes the objection back by stating exactly
+what the theorem does not settle, because a theorem quoted more widely than
+it is understood is a poor foundation for a book.
+
+\section{What the Recursion Theorem Says}
+\label{sec:07-recursion-theorem}
+
+Fix a numbering $\varphi_e$ of the partial computable functions: $e$ is
+an index, $\varphi_e$ is the function it denotes, and $\varphi_e(x)$
+may be undefined. A numbering in which every partial computable function
+has an index is a Godel numbering, and the theory of computation is
+written in these terms.
+
+\begin{theorem}[Kleene's recursion theorem]
+\label{thm:07-recursion}
+Let $f$ be a total computable function of one variable whose values are
+always indices of partial computable functions. Then there is an index
+$e^*$ such that
+\[
+  \varphi_{e^*}(x) \simeq \varphi_{f(e^*)}(x)
+  \qquad \text{for every } x \in \NN,
+\]
+where $\simeq$ means that the two sides are either both undefined or both
+defined and equal.
+\end{theorem}
+
+Read in terms of programs rather than indices, the theorem says this:
+for every computable transformation $F$ on program texts there is a
+program $p$ whose behaviour is the behaviour of $F$ applied to $p$. Such
+a $p$ is a fixed point of $F$. The theorem is a licence for self-reference
+in the language of programs, and it is exactly as strong as that phrase
+allows: it says the self-reference is consistent, and it says nothing
+else.
+
+Kleene's *Introduction to Metamathematics* (North-Holland Publishing
+Company, Amsterdam, and D. Van Nostrand Company, New York and Toronto,
+1952) gives the theorem with the numbering fixed, in the section the later
+literature cites. Moschovakis's account (DOI 10.2178/bsl/1286889124)
+states the second recursion theorem in modern notation and traces the
+applications of both since Kleene's note of 1938, which is reached here
+through that account rather than directly.
+
+\begin{proof}
+The proof is a diagonalisation on the index of a partial recursive
+function, and the mechanism is easier to see in the lambda-calculus, where
+program text is the object being manipulated. Write $\to_{\beta}$ for
+beta-reduction, the substitution rule of the calculus. For any term $t$
+define
+\[
+  Y\t \;\equiv\; (\lambda x.\; t\,(x\,x));(\lambda x.\; t\,(x\,x)).
+\]
+Reducing once gives
+\[
+  Y\t \;\to_{\beta}\; t\,(Y\,t),
+\]
+because the argument $(\lambda x.\; t\,(x\,x))$ is substituted for $x$
+inside $t\,(x\,x)$, so that $t$ ends up applied to itself. Hence
+$Y\t$ is a fixed point of the map that applies $t$ to a program: a
+program that behaves as though it had been applied to itself. Every
+computable transformation on program texts can be coded into a term of
+this form, which yields the theorem in its general form; the index form of
+the statement above is the same content with Godel numbering substituted
+for program text.
+\end{proof}
+
+\begin{theorem}[Kleene's second recursion theorem]
+\label{thm:07-second}
+Let $\mathcal{A}$ be a subset of $\NN$ and let $f$ be a partial recursive
+function of two variables such that $f(e,n)$ is defined and belongs to
+$\mathcal{A}$ exactly when $e$ belongs to $\mathcal{A}$. Then there is
+an index $e^*$ with $e^* \in \mathcal{A}$ and
+$\varphi_{e^*}(n) \simeq \varphi_{f(e^*,n)} \\qquad (n \in \NN)$.
+\end{theorem}
+
+The difference between the two theorems is the set $\mathcal{A}$. The
+second recursion theorem manufactures a program that knows its own
+membership of $\mathcal{A}$: it computes, from inside, the same answer
+about itself that the fixed predicate gives from outside. The applications
+run through the whole history of the subject, and Moschovakis's account
+(DOI 10.2178/bsl/1286889124) is the modern statement with that history
+attached. For this book the important consequence is structural: a
+program can be made to consult a fixed external criterion about itself,
+and that is the shape of the acceptance test in the next chapter.
+
+\section{What a Fixed Point Is}
+\label{sec:07-fixed-point}
+
+A fixed point of a map $g: X \to X$ is a point $x$ with $g(x) = x$. That
+is the whole definition, and it is worth pausing over how little it says.
+A fixed point is a statement about a map and one of its arguments; it
+carries no information about any other argument, and none at all about the
+trajectory of the iteration.
+
+The smallest example is the quine. Let $Q$ be a program that prints its
+own source text, so that $Q$ outputs the text of $Q$. Then $Q$ is a fixed
+point of the map that takes a program to the program that prints it.
+Composing that map with any computable transformation $F$ gives a
+program that prints $F$ applied to its own source, and that program is
+a fixed point of $F$. This is the recursion theorem in miniature, and it
+is what a self-referential improvement step looks like when it works.
+
+For an improvement loop the relevant fixed point is of the step $f$ itself:
+a $w^*$ with $f(w^*) = w^*$ is a version of the system that reproduces
+itself, which is the formal shape of an improvement step applied to its
+own source. But the loop is not the fixed point. The loop is the sequence
+$W_0, f(W_0), f(f(W_0)), \dots$, and the theorem says nothing about that
+sequence.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig_recursion.pdf}
+\caption{Fixed points of a self-referential map, drawn. The diagonal marks the
+points at which the map reproduces its own output.}
+\label{fig:recursion}
+\end{figure}
+
+\section{What a Fixed Point Is Not}
+\label{sec:07-not}
+
+Four things the recursion theorem does not establish are worth separating,
+because they are the four things most often claimed for it.
+
+First, existence is not value. The theorem guarantees a fixed point; it says
+nothing about whether the fixed point is a good one. A map can have its
+fixed point at the worst point of its range. If the improvement step is $f$
+and the objective is $J$, then $J(f(w^*)) \ge J(w^*)$ is a separate
+statement, and it may be false.
+
+Second, existence is not reachability. The fixed point of $f$ need not lie
+in the orbit of any particular starting point. On the real line,
+$f(x) = 2x$ has the fixed point $0$, and the iteration of $1$ runs to
+infinity; the fixed point is a repeller and not an attractor. An
+improvement loop whose fixed point is a repeller never arrives.
+
+Third, existence is not stability. Even when the iteration reaches the
+fixed point, the fixed point may be unstable: a small error is amplified
+and the loop leaves.
+
+Fourth, and most important for this book, the theorem applies only when
+the improvement step is itself a program. If the verdict on a candidate
+comes from a human, from a committee, or from a preference with no
+effective description, then $f$ is not a computable function, the
+recursion theorem does not apply, and the loop is not self-referential in
+the recursion-theoretic sense at all. A great deal of what is called
+recursive self-improvement is of this kind, and it should not be given the
+credit of a theorem it has not earned.
+
+\begin{table}[H]
+\centering
+\caption{What the recursion theorem supplies, and what it does not.}
+\label{tab:07-gives}
+\begin{tabularx}{\textwidth}{@{}P{2.0in}P{2.4in}@{}}
+\toprule
+The theorem supplies & The theorem does not supply \\
+\midrule
+\hyphenpenalty=10000 A program whose behaviour is that of the step applied to itself
+& \hyphenpenalty=10000 Any verdict on whether that behaviour is an improvement \\
+\hyphenpenalty=10000 A consistent self-reference in the language of programs
+& \hyphenpenalty=10000 A trajectory that reaches the self-reference, or stays there \\
+\hyphenpenalty=10000 Existence of a fixed point
+& \hyphenpenalty=10000 Value, stability or reachability of that fixed point \\
+\hyphenpenalty=10000 A licence when the step is a program
+& \hyphenpenalty=10000 A licence when the verdict comes from a human \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{From a Fixed Point to a Loop}
+\label{sec:07-bridge}
+
+Two conclusions carry forward into the rest of this part. The first is
+that self-reference in a program is neither a contradiction nor a
+licence: it is a theorem with a narrow statement, and the narrow statement
+has to be respected if the theorem is to be used at all. The second is
+that the theorem says nothing about the verdict, so the verdict has to come
+from somewhere else, and the design question becomes where.
+
+That is the pivot of the next chapter, and it is also the pivot of the
+safeguards later in the book. A loop that can rewrite the thing that
+decides whether it is better has rewritten its own specification, and the
+word ``better`` has lost its referent. The verifier has to sit outside the
+loop, fixed before the loop starts, and checkable by a third party. For
+that checking to be possible at all, the loop's materials --- the training
+data, the training code and the weights --- have to be published. In the
+openness classes of the Model Openness Framework (arXiv:2403.13784) those
+sit on three different rungs: the weights are the entry class, the training
+code is the class above it and the datasets are the top of it, so the
+combination needed here is the whole ladder. That is a claim about
+auditability. A closed model may behave perfectly well; what cannot be
+checked from outside is a safety argument, and a safety argument that
+nobody outside can check is not a safety argument.
+
+\begin{keytakeaways}
+\item The recursion theorem guarantees a fixed point of a computable
+self-reference in the language of programs, and it guarantees nothing
+about the value, the reachability or the stability of that fixed point.
+\item A self-referential definition in a program is not the liar's
+paradox: a program that reproduces its own source asserts nothing.
+\item The theorem applies to an improvement step only when the step is a
+program. When the verdict on a candidate comes from a human, there is no
+fixed-point theorem to invoke.
+\item The verdict is therefore the part that has to be supplied from
+outside, and where it is supplied is the design question the rest of this
+part answers.
+\end{keytakeaways}

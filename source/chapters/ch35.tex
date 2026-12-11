@@ -1,0 +1,254 @@
+%% =====================================================================
+%  Chapter 35 -- The Safeguards
+%% =====================================================================
+\chapter{The Bounded Loop}
+\label{ch:35}
+
+The failure this chapter answers is runaway cost, the sixth row of the
+taxonomy in Chapter \ref{ch:30}: the economics of a loop, in which the gain
+per unit of compute falls while the total bill does not. The design
+requirement that failure implies is a hard budget on iterations, wall-clock
+time and tokens, together with an improvement threshold below which the
+loop halts and reports convergence.
+
+There is a second failure here that has no row of its own, and it is the
+reason the chapter is about halting rather than about spending. A loop that
+does not stop is not merely expensive; it is an experiment without an end,
+and an experiment without an end cannot be audited, because there is no
+final state to audit. Boundedness is a precondition of auditability as much
+as a control on cost.
+
+\section{The budget}
+\label{sec:35-budget}
+
+A budget for an improvement loop has four numbers and a controller. The
+numbers are:
+
+\begin{itemize}
+\item an iteration cap $N_{max}$: the number of rounds the loop may run;
+\item a wall-clock cap $T_{max}$, in seconds: the wall-clock time the run
+may consume;
+\item a token cap $B_{max}$: the number of tokens the loop may generate and
+consume;
+\item an improvement threshold $\delta$, the smallest rise in the aggregate
+score $J$ that counts as an improvement, together with a stagnation
+patience $k$, the number of consecutive non-improving rounds after which
+the loop declares that it has converged.
+\end{itemize}
+
+Each cap bounds a different resource, and the reason there are three caps
+rather than one is that they are not proportional to one another. The
+iteration cap bounds the number of rounds, and with them the number of times
+the loop can consume the corpus, write a record, and re-derive a candidate
+from the incumbent. The token cap bounds the volume of generation and
+evaluation, which is where the money is spent in a modern loop. The
+wall-clock cap bounds everything else: the time to train, the time to
+evaluate, and the time the loop spends waiting for a machine.
+
+No two of them substitute for the others. A cap on tokens does not bound
+wall-clock time, because a training run on a slow machine consumes time
+without consuming tokens. A cap on wall-clock time does not bound spend,
+because a fast machine burns tokens faster than a slow one burns seconds. A
+cap on iterations bounds neither, because the cost of a single round is
+exactly what varies between runs. An underspecified budget is a budget with
+a hole in it, and the hole is found in production.
+
+The threshold and the patience are not caps, but they belong in the same
+document, because they decide when the caps are consulted. The caps say
+what the loop may spend; the threshold says what counts as progress; the
+patience says how long the loop waits before it believes the progress has
+stopped. A budget without a threshold spends itself on rounds that improve
+nothing, which is the ordinary shape of a saturating run: the curve is
+flattening, the loop keeps proposing, and the bill keeps rising.
+
+The whole of the budget --- the three caps, the threshold and the patience
+--- is pinned before the first round (Chapter \ref{ch:32}) and lies outside
+the improver's write set (Chapter \ref{ch:33}). A budget the loop can raise
+is not a budget, and a threshold that moves is indistinguishable from no
+threshold at all.
+
+\section{Halting against being halted}
+\label{sec:35-halting}
+
+A loop that stops and a loop that is stopped are different events, and the
+difference has to be recoverable from the record rather than from the memory
+of whoever was watching.
+
+The run therefore ends with a terminal record carrying a reason, and the
+reasons are worth naming because each of them means something different to a
+reader. \code{converged}: the stagnation counter reached its patience, so the
+loop judged that further spending would not have improved the objective.
+\code{budget\_exhausted}: a cap was reached, so the loop was cut off while
+still improving, or possibly while not. \code{invariant\_violation}: an
+invariant was breached and the run stopped on purpose. \code{drift\_alarm}:
+the monitor of Chapter \ref{ch:37} fired. \code{error}: the loop failed. A
+run with no terminal record at all is an abnormal end, which is a different
+category again: the process died, and the last record in the chain describes
+a state the loop never left deliberately.
+
+The distinction matters in practice, because the two commonest outcomes look
+identical from the outside if the reason is not recorded. A loop that
+converged and a loop that ran out of budget have produced the same
+artefacts --- a set of candidates, a best candidate, a chain --- and they
+mean opposite things to anyone deciding whether to run again, to spend
+more, or to stop.
+
+Three conditions make the halting honest. The reason is written by the
+controller and not by the loop, for the reason the budget is outside the
+write set: a loop that reports its own success is a loop whose report is
+worth nothing. The caps are enforced by a supervisor outside the loop's
+process, so that a loop which hangs inside a single round is killed rather
+than waited for; a timeout implemented by the loop is not a timeout, because
+a loop that has decided to ignore it can ignore it. And the supervisor's
+intervention is itself recorded as a terminal event, so that an abnormal
+end is distinguishable from a deliberate one.
+
+\begin{theorem}{A bounded loop terminates}
+Let the iteration counter be incremented once per round, let the token
+counter be incremented by the tokens the round actually consumes, and let
+the wall-clock be measured by a supervisor outside the loop's process. If
+the caps are $N_{max}$, $B_{max}$ and $T_{max}$, then the run performs at
+most $N_{max}$ rounds, consumes at most $B_{max}$ tokens, and occupies at
+most $T_{max}$ seconds of wall-clock time.
+
+\begin{proof}
+Each round increments the iteration counter by exactly one, and the loop
+performs no round without incrementing it, so the number of rounds is at
+most the cap. The token counter is monotone and never decreases, and the
+loop stops when it reaches the cap, so the tokens consumed are at most the
+cap. The supervisor terminates the process when the elapsed time reaches
+$T_{max}$, so the run occupies at most that much wall-clock time. Each of
+the three is a separate bound, and none of them depends on the others.
+\end{proof}
+\end{theorem}
+
+The theorem is a statement about resources and not about consequences, and
+the difference is the subject of the next section.
+
+\section{What the threshold has to be larger than}
+\label{sec:35-threshold}
+
+The threshold is compared against a number, and the number has a noise
+floor. A candidate's score is not a deterministic function of the candidate:
+training is stochastic, and the same recipe under different training seeds
+produces slightly different models and slightly different scores. The
+spread of those scores is the noise, and the threshold has to be larger than
+the noise or the loop will spend its budget chasing it.
+
+The noise floor is measurable rather than a matter of judgement. Score the
+incumbent several times under different training seeds, take the spread of
+the resulting scores, and set the threshold a margin above it. A threshold of
+zero is the default that nobody chooses deliberately, and it has a
+specific failure: every fluctuation counts as an improvement, the
+incumbent is replaced by a candidate that is worse and happened to score
+higher, and the loop spends its whole budget on the difference between two
+noise samples.
+
+This is Goodhart with the loop as the author of the measure and its own
+stochasticity as the environment, and it is worth naming because it is the
+one failure mode in this chapter that the safeguards of the other chapters
+do not touch. The invariant set does not catch it, because no invariant is
+regressed by a candidate that is worse and scores better. The drift
+monitor does not catch it either, because the behaviour has not drifted.
+Only the threshold catches it, and only if the threshold was set above the
+noise floor by somebody who measured it.
+
+\section{What the bound does not bound}
+\label{sec:35-limits}
+
+Three limits, stated plainly.
+
+The budget bounds the loop's consumption and not the consequences of what it
+produces. A single round can produce a candidate that damages something
+outside the run entirely, and a cap on rounds is no defence against that;
+the defence is the invariant set and the boundary of Chapter \ref{ch:33}.
+
+The budget bounds one run and not the programme of runs. Nothing in the
+apparatus stops an operator from running the loop again with a larger
+budget, and if the loop's improvement is real then a larger budget buys
+more improvement, which is the point of the exercise and the reason the
+bound is a policy rather than a law. The budget is pinned per run, the
+record names the budget the run was under, and the decision to run again
+belongs to the operator, which is a decision the apparatus can record but
+not make.
+
+And the stopping rule is a decision rather than a discovery. The candidate
+space is not exhausted by a loop, and the formal reason is the one that
+bounds the paying horizon in Chapter \ref{ch:22}: over a finite class of
+candidate problems, a search that is going to pay at all has to be told
+which problems are worth searching (DOI 10.1109/4235.585893). The threshold
+and the patience are that instruction, supplied by the designer, and they
+are the point at which the loop stops because it has been told to and not
+because it has found everything there is to find. A loop that reports
+convergence has made an estimate, and the record should be read as carrying
+that estimate.
+
+\begin{table}[H]
+\centering
+\caption{The caps of the bounded loop, and what each of them leaves open.}
+\label{tab:35-caps}
+\small
+\begin{tabularx}{\textwidth}{@{}P{1.35in} P{1.45in} P{1.4in}@{}}
+\toprule
+CAP & \hyphenpenalty=10000WHAT IT BOUNDS & \hyphenpenalty=10000WHAT IT DOES NOT BOUND \\
+\midrule
+\hyphenpenalty=10000 Iteration cap & \hyphenpenalty=10000 Rounds, records and corpus consumptions & \hyphenpenalty=10000 The cost of a single round, which is where the variance is \\
+\hyphenpenalty=10000 Token cap & \hyphenpenalty=10000 The volume of generation and evaluation & \hyphenpenalty=10000 Wall-clock time on a slow machine \\
+\hyphenpenalty=10000 Wall-clock cap & \hyphenpenalty=10000 Elapsed time, including a round that hangs & \hyphenpenalty=10000 The spend of a run on a fast machine \\
+\hyphenpenalty=10000 Improvement threshold & \hyphenpenalty=10000 What counts as progress & \hyphenpenalty=10000 The quality of the incumbent it protects \\
+\hyphenpenalty=10000 Stagnation patience & \hyphenpenalty=10000 The rounds spent waiting for a gain & \hyphenpenalty=10000 The gain that would have come one round later \\
+\bottomrule
+\end{tabularx}
+\normalsize
+\end{table}
+
+\section{The budget as a published artefact}
+\label{sec:35-scope}
+
+The value of a budget is that somebody else can check that it held. For an
+open model --- a Class I Open Science Model in the Model Openness Framework
+(arXiv:2403.13784), publishing the weights, the training code and the
+training data --- the budget is a file, the caps and the threshold are
+numbers in that file, the anchor binds the file before the first round, and
+the trail records the counters as they stood in every entry. A third party
+can therefore confirm three separate things without any cooperation from the
+party that ran the loop: that the budget did not move during the run, that
+the run ended when the budget said it should, and that the reason recorded
+for the ending is the reason the arithmetic gives.
+
+Where the model is closed, the budget may exist, may be honoured perfectly,
+and may be recorded in the same detail, and no outsider can confirm any of
+the three. That is the difference this part has been describing, and it is
+the only claim made about closed models anywhere in this book.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_bounded_loop.pdf}
+\caption{The bounded loop: budgets, the improvement threshold, and convergence}
+\label{fig:bounded_loop}
+\end{figure}
+
+\figref{fig:bounded_loop} draws the shape the threshold is designed for.
+The improvement of each round over the retained candidate falls away,
+crosses the threshold, and the loop halts and says so; the vertical line
+marks the convergence. The point of the threshold is not that the curve
+ends, since the curve would go on if the loop were allowed to, but that the
+loop reaches the line and reports it rather than spending the rest of its
+budget underneath it.
+
+\begin{keytakeaways}
+\item Three caps and a threshold: iterations, wall-clock time and tokens
+bound the run, and the threshold below which a rise in the score is not an
+improvement decides when more spending is pointless.
+\item No two caps substitute for one another, and a budget without a
+threshold spends itself on rounds that improve nothing.
+\item Halting is distinguished from being halted by a terminal record that
+carries the reason, and the reason is written by a controller outside the
+loop rather than by the loop.
+\item The threshold must be set above the measured noise floor of the
+score, or the loop will spend its budget on the difference between two
+noise samples --- a failure that neither the invariant set nor the drift
+monitor can see.
+\item Boundedness is a precondition of auditability as much as a control on
+cost, and it is checkable only where the budget is published.
+\end{keytakeaways}

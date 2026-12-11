@@ -1,0 +1,245 @@
+\chapter{The Bottleneck}
+\label{ch:11}
+
+\section{What Must Stay Fixed}
+\label{sec:11-fixed}
+
+A self-improving agent that can improve anything about itself, including
+its own improving procedure, carries an obvious question with it: what,
+if anything, is held constant? The question is not rhetorical, and the
+safety literature treats it as a problem of first importance. The AGI
+Safety Literature Review (arXiv:1805.01109) lists self-modification among
+the subproblems of reliability, alongside decision theory and logical
+omniscience, and lists reward corruption, reward gaming and negative side
+effects among the subproblems of value specification. The classification
+matters here because it says where the danger is supposed to lie: not in
+the improvement itself, but in the agent's relation to the reward function
+and to the data it learns from.
+
+Two answers are proposed in the literature, and both are the same move.
+The first is that the agent should not want to change its utility
+function, since the current utility function measures what the agent's
+future selves will obtain, and a change that improves the agent's
+self-assessment can reduce what it actually obtains. The second is that
+the reward function should not endorse self-modifications: the thing that
+measures improvement should not have a hand in choosing what improvement
+means. Both amount to a claim that some part of the system must be beyond
+the reach of the part that is improving.
+
+\section{The Channel}
+\label{sec:11-channel}
+
+The formal statement of the bottleneck is easiest to reach through
+information. Let $\mathcal{E}$ be the environment and let
+$\mathcal{H}_n = (h_1, \dots, h_n)$ be the experience history: the
+stream of observations and rewards the agent has received. Let
+$\theta_n = L(\mathcal{H}_n)$ be the agent's parameters after $n$
+episodes, where $L$ is the learning procedure. Then $L$ is the only
+channel through which the environment enters the agent: two agents with
+the same history have the same parameters, whatever else they differ in.
+
+\begin{theorem}[No learning without a channel]
+\label{prop:11-channel}
+Suppose the learning procedure does not read the environment, so that
+$\theta_n$ is independent of $\mathcal{H}_n$ and therefore of
+$\mathcal{E}$. Then the agent's expected loss on the environment is at
+least the expected loss of the best parameter fixed in advance under the
+agent's prior over environments: the agent does no better than its own
+prior.
+\end{theorem}
+
+\begin{proof}
+Because $\theta_n$ is independent of $\mathcal{E}$, the expected loss
+factorises. For any loss $\ell$, any prior $\mu$ over environments and
+any fixed value of $\theta_n$,
+\[
+  \operatorname{E}[\ell(\mathcal{E}; \theta_n)]
+  \;=\; \operatorname{E}_{\theta_n}\bigl[\operatorname{E}_{\mu}[\ell(\mathcal{E};
+  \theta_n)]\bigl]
+  \;\ge\; \operatorname{E}_{\mu}[\ell(\mathcal{E}; \theta_\mu)],
+\]
+where $\theta_\mu$ is the parameter that minimises the loss under the
+prior $\mu$. The inequality holds for every fixed value of $\theta_n$,
+because no fixed parameter does better on the environment than the best
+one does. The learning procedure read nothing from the environment, so
+the left-hand side is exactly the loss of the prior's own best guess.
+\end{proof}
+
+\section{The Bottleneck Dichotomy}
+\label{sec:11-dichotomy}
+
+\begin{theorem}[The bottleneck]
+\label{prop:11-bottleneck}
+Let the improvement operator $\mathrm{Impr}$ act on the whole agent,
+including the learning procedure $L$ and the improvement operator itself.
+Then either the improvement is bounded by what the environment supplies,
+in which case the agent remains a learner of that environment, or the
+improvement is unbounded, in which case the limiting behaviour of the
+agent is determined by its own internals rather than by the environment.
+\end{theorem}
+
+\begin{proof}
+Suppose the improvement were unbounded and the agent were still a
+learner. Then there would be a learner that reads the channel and exceeds
+the value of every other such learner by an arbitrary amount, using a
+bounded number of episodes. But Proposition~\ref{prop:11-channel} bounds
+what the channel can buy: a learner that has read $n$ episodes differs
+from the prior's best guess by at most what those episodes carried, and
+the environment is finite, so that quantity is finite. Choose the amount
+of improvement to exceed it and the two claims contradict. Hence an
+unbounded improver is not reading the channel. It is reading its own
+internals, and its gains are measured against an internal objective.
+\end{proof}
+
+\section{Where the Bottleneck Sits}
+\label{sec:11-practice}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig_bottleneck.pdf}
+\caption{The bottleneck: what must stay fixed for a learner to learn. The
+channel from the environment is the only thing that can make the agent
+better, and it is the part no self-improvement step may widen.}
+\label{fig:bottleneck}
+\end{figure}
+
+The formal statement says there must be a bottleneck: some part of the
+system has to be fixed for the system to remain a learner. In practice
+the fixed part is several things at once, and in every case it is the
+thing that decides what counts as success. Write $\mathcal{W}$ for the
+artefacts the loop may write and $\mathcal{V}$ for the verifier and the
+objective it is built from; the writable set is $\mathcal{W} \setminusop
+\mathcal{V}$, and the capability separation of Part VI is the rule that
+keeps it that way.
+
+\begin{table}[H]
+\centering
+\caption{The loop, and the part of it that is held fixed.}
+\label{tab:11-fixed}
+\begin{tabularx}{\textwidth}{@{}P{2.1in}P{2.3in}@{}}
+\toprule
+The loop & The part held fixed \\
+\midrule
+\hyphenpenalty=10000 Self-generated data with a filter (arXiv:2203.14465)
+& \hyphenpenalty=10000 The ground-truth answers, and the checker that judges a final answer right or wrong \\
+\hyphenpenalty=10000 A model scoring itself (arXiv:2401.10020)
+& \hyphenpenalty=10000 The reward model and the preference data fixed at the start \\
+\hyphenpenalty=10000 Program search under an evaluator (*Nature* 625, 468-475, 14 December 2023)
+& \hyphenpenalty=10000 The objective function and the evaluator, both written by the designers \\
+\hyphenpenalty=10000 Self-play (*Science* 362, 1140-1144, 2018, DOI 10.1126/science.aar6404)
+& \hyphenpenalty=10000 The rules of the game and the win condition, both fixed in advance \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Each of these fixed parts is fixed in a particular sense, and the sense is
+worth stating: the loop may read it, may not write it, and a third party
+can check that it has not changed. That is a stronger condition than
+stability, which a loop can fake by preserving the number and altering the
+thing the number measures. The entries in the table are instances of that
+stronger condition: in each case the ground truth is held outside the loop
+that consumes it, and in each case the improvement the loop reports is
+relative to something it did not choose.
+
+\section{What the Bottleneck Is Made Of}
+\label{sec:11-made-of}
+
+The formal statement is abstract, and the parts that do the work in a
+real system are concrete. The bottleneck of a learner has four
+components, and each of them has been argued for separately in this book.
+
+The first is the information channel: the environment, and the data
+through which the environment reaches the agent. It is the narrowest of
+the four and the most fragile, because a loop can close it by accident, by
+training on its own outputs. The precondition for the loop is therefore a
+source of data that the loop did not generate.
+
+The second is the objective and its verifier: the fixed specification of
+what counts as success, against which the environment's response is
+measured. A loop that may revise it has changed the problem.
+
+The third is the resource bound. The improvement the loop can make is
+bounded by what the environment can teach it, and what it can teach it is
+bounded in turn by the compute spent collecting it. A loop with an
+unlimited budget is not a learner with unlimited power; it is a learner
+with an unlimited supply of the same information.
+
+The fourth is the halting rule: the component that decides when the
+improvement has stopped being worth paying for. Without it the loop runs
+until the money or the time runs out, and the last rounds of a loop are
+usually the ones that spend the most and gain the least.
+
+The bound that belongs to the first component can be written down. If the
+learner's uncertainty about the environment after $n$ episodes is
+measured by an entropy $H_n$, and the episode carried $b_n$ bits about
+the environment, then
+\[
+  H_{n+1} \;\ge\; H_n - b_n,
+\]
+and the learner's excess loss over the best fixed predictor is bounded by
+the information the environment has not yet given it. That is the
+standard information-theoretic account of learnability: an agent can
+reduce its uncertainty about the environment by at most the information
+the environment has supplied, and no amount of rewriting of the agent's
+own machinery produces more. This is the sense in which the bottleneck is
+a bottleneck. The environment sets the rate at which the agent can
+improve, and the rate is a property of the channel rather than of the
+agent.
+
+\section{When the Channel Closes}
+\label{sec:11-closes}
+
+A channel closes in more than one way, and the failure taxonomy of this
+book separates them. A loop that generates its own training data closes
+the channel by substitution: the environment is replaced by the system's
+output, and the quantity maximised is then a property of the system's own
+distribution. That is the collapse mechanism of *Nature* 631, 755-759 (24
+July 2024). A loop that generates its own reward model closes it in a
+different way: the signal about the environment becomes a signal about
+the model's opinion of the environment, and the two can drift apart
+without either being wrong at the moment it was made. And a loop that
+generates its own verifier closes it completely, because then the
+question of whether the loop is improving has no answer that anyone
+outside can compute.
+
+The three are distinguished by what is left outside the loop, and that is
+also the order in which the safeguards answer them: a non-recursive
+external data source, a fixed external objective, and a fixed external
+verifier.
+
+\section{The Honest Limit}
+\label{sec:11-limit}
+
+Two conclusions, one about the design and one about the limits of the
+design. The design conclusion is the one the safeguards in Part VI take
+from this chapter: something has to stay fixed, it should be the thing
+that decides what counts as success, and the loop should have no way to
+write it. That is the principle that the verifier is outside the loop
+(Chapter~\ref{ch:31}), and the formal statement of the bottleneck is the
+reason it is not a matter of taste. The capability separation that
+enforces it is not a courtesy: it is the boundary between the part of the
+system that learns and the part that improves, and a loop that crosses it
+has stopped learning.
+
+The limit is the book's usual limit, and it survives here. Holding the
+objective fixed does not make the objective right, and the agent's
+competence grows while the objective stays where it was. The safeguards
+make the loop bounded, auditable and reversible; they do not make it safe
+in the strong sense, and no choice of fixed parts does. What they do is
+keep the channel narrow, keep the verifier in the hands of the designer,
+and keep every step small enough to be examined.
+\begin{keytakeaways}
+\item An agent that can improve everything about itself, including its own
+improving procedure, must leave something fixed, and the part to leave
+fixed is the thing that decides what counts as success.
+\item The environment enters a learner through the experience history and
+nowhere else, and a learner that does not read that channel does no better
+than its own prior.
+\item An unbounded improver cannot be a learner: past the point where the
+environment's information is exhausted, the gains are measured against an
+internal objective.
+\item Every loop in the record keeps a human-specified part fixed, and the
+safeguards of Part VI are the generalisation of that practice. They make
+the loop bounded, auditable and reversible, and not safe in the strong
+sense.
+\end{keytakeaways}

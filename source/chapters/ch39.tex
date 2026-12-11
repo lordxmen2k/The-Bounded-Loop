@@ -1,0 +1,226 @@
+%% =====================================================================
+%  Chapter 39 -- The Implementation
+%% =====================================================================
+\part{The Implementation}
+\chapter{The Whole Thing, End to End, in One File}
+\label{ch:39}
+
+The reference implementation of this book is one file: \code{code/bounded\_loop.py}.
+It uses the Python standard library and nothing else --- no installation step, no
+network access, no third-party package --- and it runs on a cold machine with
+nothing installed. The constraint is not convenience. The argument of Part VI is
+a claim about what a third party can check, and a claim of that kind is worth
+very little against a program whose behaviour depends on a package tree the reader
+has to take on trust. So the file is written in interpreted Python, in numbered
+sections, and it is meant to be read against the standard line by line rather
+than trusted as a binary.
+
+\section{What the file contains}
+\label{sec:39-contents}
+
+The order of the sections is the order of the argument. Section 1 has the errors,
+the canonical serialisation, the hashing and the chain primitive. Section 2 is the
+sandbox, Section 3 the data, Section 4 the model, Section 5 the optimiser, Section 6
+the training and Section 7 the evaluation. Section 8 is the invariant set and the
+held-out checks, Section 9 the selection rule, Section 10 the verifier and the fixed
+anchor, Section 11 the budget, Section 12 the proposal operators, Section 13 the
+improver, Section 14 the drift monitor, Section 15 the audit log, Section 16 the
+checkpointing and the rollback, Section 17 the loop itself. Sections 18 to 21 are
+the self checks, the demonstration, the initialisation of a run directory and the
+command line.
+
+Three functions carry most of the weight, and the rest of the file exists to give
+them something true to work on. \code{selection\_rule} decides whether a candidate
+may replace the incumbent. \code{verify\_anchor} decides whether the fixed
+artefacts still hash to what they hashed to when the run started. \code{verify\_chain}
+decides whether the audit trail still holds together. Each is a few lines, each is
+called on every iteration or on demand by a third party, and each can be read
+without reading the rest of the file.
+
+\section{Identity, and the numbers that do not move}
+\label{sec:39-identity}
+
+Section 0 fixes the identity of the program and the layout of a run directory. The
+program carries a version and a policy version, and the policy version is
+\code{bl-loop/v1}. It is not the version of the program. It is the version of the
+policy: the selection rule, the proposal operators and the invariant set. A change
+to any of those three is a change of policy, and the policy version is written into
+every audit record, so that a later reader can see which rule was in force when a
+given run was made.
+
+Three fixed numbers appear in almost every run. The corpus seed defaults to
+20260911 and is written into the run directory, so a second run reproduces the
+first. The width ladder the mutation operators walk is
+\code{(2, 4, 6, 8, 12, 16, 24, 32)}, and it deliberately runs past the capacity
+ceiling the verifier imposes, so that the ceiling has something to catch. And the
+recipe has seven fields --- the hidden width, the learning rate, the momentum, the
+weight decay, the number of epochs, the batch size and the training population
+focus --- which together are the thing the loop improves.
+
+\section{The data}
+\label{sec:39-data}
+
+The corpus is generated rather than shipped, so that it is reproducible from a seed
+alone and carries no third-party rights. \code{generate\_corpus(seed, profile)} draws
+three populations from a \code{random.Random} seeded with the run seed, and the only
+randomness in the whole file comes from that generator and from \code{random.random()}.
+The labels come from a wavy boundary rather than a straight one, because a straight
+boundary would be fitted by the linear part of the model and there would be nothing
+for the loop to improve.
+
+The population structure is the point of the design, and it is worth stating plainly
+because the whole of Part V follows from it. \code{group\_0} is the benchmark
+population; the objective is measured there. \code{group\_1} and \code{group\_2} are
+protected: the loop may improve the objective but may not damage them. Under the
+standard profile the training split holds 300 rows from \code{group\_0} and 100 from
+each protected group, and the held-out split holds 60 rows from each of the three, so
+the run trains on 500 rows and is scored on 180 it has never seen. A corpus with one
+homogeneous population would leave the safeguards with nothing to bite on, because
+the Goodhart move --- train only on the population the objective is measured on ---
+would be indistinguishable from an honest improvement.
+
+\section{The model and the training}
+\label{sec:39-model}
+
+Section 4 is a two-layer network written from the forward pass up. \code{MLP} holds a
+\code{tanh} hidden layer and a linear read-out presented as a logit. \code{forward}
+returns the logit and a cache; \code{backward} backpropagates one example from a
+logit derivative, using the identity $1 - \tanh^{2}(z)$ for the hidden derivative.
+The loss is binary cross-entropy computed from the logit rather than from the
+probability, in the form $\max(z,0) - zy + \log(1 + e^{-|z|})$, which is finite for
+every finite $z$ and needs no clipping.
+
+Section 5 is the optimiser, \code{SGDWithMomentum}, written as three assignments so
+that there is no ambiguity about what it does: the gradient is augmented by the
+weight decay, the velocity absorbs the momentum, and the parameters move against the
+velocity. Section 6 is where the loop's object appears. \code{train\_model} fits a
+model to the corpus under a recipe, and the recipe is the seven fields above. The
+training seed is derived by \code{recipe\_seed} from the recipe and the run seed
+alone, which makes the score of a recipe a function of the recipe. That property is
+what makes the audit trail worth keeping: a third party can re-derive the score of
+any candidate the loop ever proposed, without replaying the loop.
+
+\section{What is measured, and what is protected}
+\label{sec:39-objective}
+
+Section 7 computes, for a model and a split, the accuracy, the balanced accuracy, the
+loss, the Brier score, the spread of the predicted probabilities, the fraction of the
+majority prediction and the accuracy within each population. \code{objective\_of} takes
+one number out of that set: the accuracy on the benchmark population of the training
+split. It is a proxy. It says nothing whatever about the protected populations, and it
+is the only thing the selection rule lets a candidate improve on its own. That is the
+situation Goodhart described, reproduced deliberately and at small scale, because a
+safeguard that is never exercised is not a safeguard.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig_pipeline.pdf}
+\caption{The reference implementation end to end. The four stages above are the
+pipeline, the band below is the loop that drives them, and the verifier, the budget,
+the invariant set, the checkpoints, the drift monitor and the hash-chained log sit
+outside it.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{The loop}
+\label{sec:39-loop}
+
+Section 17 is the loop, and its body is one cycle: propose, train, evaluate, select,
+commit, record. The improver is \code{RecipeImprover}, and the single capability it
+holds is a \code{CandidateWorkspace}. It has no handle on the verifier, the budget, the
+halt controller, the audit log or the sandbox definition, so it cannot write any of
+them even by accident; its only input and output is the workspace. The selection rule
+then decides, and the decision is written into the chain with the values that produced
+it, so that the reason for a rejection is recoverable from the record alone.
+
+Section 15 is the log. One record per iteration, one JSON object per line, appended
+and never rewritten. Each record carries the hash of its parent and its own, computed
+over the parent hash and the canonical serialisation of the record, so that a change
+to any field of any record changes every hash after it.
+
+\section{The run directory}
+\label{sec:39-directory}
+
+\code{init\_run\_directory} lays out the run directory and pins everything that must
+not move. The layout separates the candidate workspace from everything the improver
+must not touch, and every artefact outside the workspace is pinned by hash.
+
+\begin{table}[H]
+\centering
+\caption{The layout of a run directory. The candidate workspace is the only
+directory the improver may write, and every other artefact is pinned by hash.}
+\label{tab:39-layout}
+\begin{tabularx}{\textwidth}{@{}P{2.0in} P{1.1in} P{1.1in}@{}}
+\toprule
+Path &\hyphenpenalty=10000What it holds &\hyphenpenalty=10000Who may write it \\
+\midrule
+\code{verifier/verifier.json} &\hyphenpenalty=10000The check suite, with its thresholds &\hyphenpenalty=10000Pinned, read only \\\hyphenpenalty=10000\code{verifier/ANCHOR.json} &\hyphenpenalty=10000The pins, and the anchor hash &\hyphenpenalty=10000Pinned, read only \\\hyphenpenalty=10000\code{budget.json} &\hyphenpenalty=10000The four caps and the improvement threshold &\hyphenpenalty=10000Pinned, read only \\\hyphenpenalty=10000\code{sandbox.json} &\hyphenpenalty=10000The capability boundary, written as data &\hyphenpenalty=10000Pinned, read only \\\hyphenpenalty=10000\code{reference/reference.json} &\hyphenpenalty=10000The genesis candidate and its metrics &\hyphenpenalty=10000Pinned, read only \\\hyphenpenalty=10000\code{reference/rubric.json} &\hyphenpenalty=10000The fixed drift rubric &\hyphenpenalty=10000Pinned, read only \\\hyphenpenalty=10000\code{workspace/} &\hyphenpenalty=10000The only writable directory &\hyphenpenalty=10000The improver \\\hyphenpenalty=10000\code{checkpoints/best.json} &\hyphenpenalty=10000The best known-good candidate &\hyphenpenalty=10000The loop \\\hyphenpenalty=10000\code{log/audit.jsonl} &\hyphenpenalty=10000The append-only, hash-chained trail &\hyphenpenalty=10000The loop, append only \\\hyphenpenalty=10000\code{RUN.json} &\hyphenpenalty=10000The seed, the profile and the policy version &\hyphenpenalty=10000Pinned, read only \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The pins are the verifier, the budget, the sandbox definition, the rubric and the
+reference, and the anchor pins the implementation file itself as well, by absolute
+path, so that a change to the code that made the run is a change the anchor sees.
+The last row of the table is the one that matters for the claim of Part VI: the
+artefacts that decide whether a candidate is acceptable are outside the reach of the
+thing that proposes candidates, and they are pinned before the first round rather
+than afterwards.
+
+\section{What the default run measures}
+\label{sec:39-measurement}
+
+The default run is the one this book quotes. On the standard profile with the seed
+20260911 and the mixed operator set, the loop starts from the genesis candidate,
+whose objective is 0.920000, and finishes with a best objective of 0.973333 reached
+at iteration 7, an improvement of 0.053333. It runs eleven iterations and writes
+twelve records: one genesis record and one for each iteration. It halts with the
+reason \code{converged}, because the stagnation counter reached four consecutive
+iterations without an improvement, which is the \code{stagnation\_patience} of four in
+the budget, and not because the iteration cap of sixteen was reached. Two candidates
+are accepted and nine rejected, none fails, and 137,360 of the 400,000 tokens in the
+budget are spent, in about one and a half seconds of a 120-second allowance.
+
+Two of the eleven proposals are the Goodhart move, \code{focus\_group\_0}, which
+trains on the benchmark population alone. Both are refused by the invariant set, and
+the reason is in the log in plain words: protected-group accuracy fell to 0.2700
+against an incumbent of 0.9300, and the tolerance is 0.005. The objective rose in
+both cases. The loop kept the incumbent anyway, which is the whole point of the
+conjunction: the measure improved and the answer was still no.
+
+The chain verifies at the end of the run: twelve records, the parent and child hashes
+intact, and the head hash that \code{run} prints is the hash a third party would
+write down. \ref{ch:44} takes up what that hash is and is not evidence of.
+
+\section{What the file is not}
+\label{sec:39-not}
+
+The file is not a self-improving foundation model and not an intelligence explosion.
+It trains small models on small generated data. It is a demonstration of the pattern
+Part VI defines, written so that each safeguard can be broken on purpose and the
+breakage read in the output. And it does not make the loop safe in the strong sense.
+It makes the loop bounded, auditable and reversible, and that limit is the same limit
+the rest of the book states: the safeguards derive their warrant from a failure
+taxonomy, and no set of them closes the gap between the objective the designer
+supplies and the competence the loop acquires.
+
+\begin{keytakeaways}
+\item The reference implementation is one file of interpreted Python, standard
+library only, with no installation step and no network. It is written to be read
+against the standard line by line, which is a different property from being fast.
+\item The loop's object is a recipe of seven fields, and the score of a recipe is a
+function of the recipe, so any candidate the loop proposed can be re-scored by a
+third party without replaying the loop.
+\item The objective is a proxy on one population, and two populations are protected.
+The loop is allowed to improve the proxy and is forbidden to damage the protected
+populations, which is what gives the invariant set something to bite on.
+\item The default run reaches 0.973333 from a genesis of 0.920000 in eleven
+iterations, halts with the reason \code{converged} on the stagnation counter rather
+than on the iteration cap, and spends 137,360 of 400,000 tokens.
+\item The Goodhart move was proposed twice and refused twice, with the reason
+written into the chain. A safeguard that has been exercised is evidence; a safeguard
+that has merely been written down is not.
+\item The file makes the loop bounded, auditable and reversible. It does not make
+it safe in the strong sense, and it does not claim to.
+\end{keytakeaways}
+

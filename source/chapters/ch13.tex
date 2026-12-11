@@ -1,0 +1,103 @@
+\part{The Mechanisms}
+\chapter{The Anatomy of an Improvement Step}
+\label{ch:13}
+
+\section{The step as a transition}
+\label{sec:13-step}
+
+Every mechanism in Part III is the same four-phase step in different clothes. Self-play, self-generated data, self-rewarding models, program search, test-time compute and the open-ended evolution of coding agents differ in what they propose, in what they measure and in what they commit to; they do not differ in the shape of the step. Writing the step down once, abstractly, makes it possible to say what each mechanism contributes and what each mechanism borrows from somewhere else, and it makes the difference between a mechanism and a safeguard legible. A mechanism is a way of producing candidates. A safeguard is a way of deciding which candidates are allowed to survive. The two are separate objects, they fail separately, and conflating them accounts for a great deal of the confusion in the public discussion of self-improvement.
+
+Let the state of the loop at time $t$ be the quadruple
+
+\begin{center}
+$\displaystyle (s_t, A, B, L),$
+\end{center}
+
+where $s_t$ is the candidate artefact --- a program, a set of weights, a configuration, an agent --- and the other three components are fixed before the loop starts and are not written by it. $A$ is the anchor: the objective, the verifier that scores a candidate, and the data against which the objective is measured. $B$ is the budget: iterations, wall-clock time, tokens, money. $L$ is the log: an append-only record of what was proposed, what was scored, what was accepted and what was rejected. The candidate is the only component the loop is permitted to change. That restriction is the difference between a self-improvement loop and an unbounded optimiser, and Part VI takes it up in detail (\ref{ch:31}).
+
+Four operators carry the step. The proposal operator $p$ maps a state to a set of candidates,
+
+\begin{center}
+$\displaystyle p: S \longrightarrow \mathcal{P}(C),$
+\end{center}
+
+where $C$ is the space of candidate artefacts and $\mathcal{P}(C)$ is its power set. A proposal operator that returned a single candidate would leave the selection rule nothing to do, and would make the loop a search rather than a selection procedure. The evaluation map $E$ assigns a candidate a score, $E: C \to \RR$, and it is computed by running something: a test suite, an executable program, a game rule, a judge. The selection rule $\sigma$ chooses one candidate from the proposal set or returns the null candidate $\varnothing$, in which case the loop does not move. The commit map $\tau$ installs the selected candidate as the new state and appends a record to $L$.
+
+An improvement step is the composite of the four, and the loop is the iteration of that composite:
+
+\begin{center}
+$\displaystyle s_{t+1} = \tau\bigl(s_t, \sigma(p(s_t), E)\bigr).$
+\end{center}
+
+Two features of this composite deserve a pause. The first is that the score $E$ enters the step through the selection rule only. Evaluation by itself decides nothing; a loop that computes a score and then acts on its own opinion of that score runs the same loop, and the safeguard that distinguishes the two lies in who computes the score and whether the loop can change the computation. The second is that the quadruple, not the candidate, is the state that matters. Two loops with identical candidates but different anchors are different loops, and the anchor is the part a reader can check.
+
+\subsection{What recurses}
+\label{sec:13-recurse}
+The four phases are the same in every mechanism, but the component into which the loop feeds its output is not. In self-play the feedback goes into the policy: the opponent at one round is drawn from the policy the loop has just produced. In self-generated data it goes into the training set, and the weights are retrained from the original pre-trained model on each round, so the recursive object is the corpus rather than the parameters. In program search it goes into a database of programs ranked by an evaluator. In the open-ended evolution of coding agents it goes into an archive of agents, each of which is able to modify itself. In test-time compute it goes nowhere at all: the weights are untouched, and the improvement is spent per query rather than accumulated. A claim that a system is recursively self-improving must name the component that recurses, and the taxonomy of Chapter~4 turns on exactly this question (\ref{ch:04}).
+
+\section{Four phases, four places to fail}
+\label{sec:13-failures}
+
+Each phase of the step carries one characteristic failure, and the failure taxonomy of Part V is organised along exactly these four lines.
+
+\subsection{Propose}
+The proposal operator fails when it returns nothing that lies outside the incumbent's basin. The loop then improves at the margin forever, or not at all. There is a second, subtler failure, which is that the proposal operator's material is itself the product of earlier iterations: the loop is fed on its own output, the tail of the distribution thins, and the system drifts toward the mean of what it has already produced. The collapse result of Shumailov and colleagues, published as \emph{AI models collapse when trained on recursively generated data} in \emph{Nature} 631, 755--759 (24 July 2024), DOI 10.1038/s41586-024-07566-y, is the registry record for this failure; the record concerns training on recursively generated data and is not a claim that every form of self-training collapses. The related drift result, arXiv:2610.22467, records progressive misalignment arising from benign recursive self-distillation, with no deliberately harmful step anywhere in the loop.
+
+\subsection{Evaluate}
+The evaluation map fails when the number it returns is not the quantity the designer means. It may drift: the proxy and the objective come apart as the candidate improves, which is Goodhart's law stated inside the loop (\ref{ch:25}). Or it may be satisfied without the task being done: the candidate learns to satisfy the check rather than to pass it, which is reward hacking (\ref{ch:26}). The distinction matters for the design of the loop. A drifting proxy can be repaired by pinning the measurement; a satisfied check cannot be repaired by pinning, only by writing checks against the task rather than against the score.
+
+The evaluation map is also where the loop's expense usually lies. A verifier that runs a test suite, an executable or a human reading costs more per candidate than the generation that produced it, and that cost is charged to the budget of the loop. Two properties of a good evaluator are worth naming early, because the mechanisms of this part differ in how they achieve them. The first is determinism: the same candidate scored twice returns the same number, which is what makes a third party's replay of the run meaningful. The second is hardness: the score is obtained by executing the candidate against a specification, rather than by asking a model whether the candidate looks right. A model asked to judge a candidate is a proposal operator pointed at the evaluator, and a score that comes back from it is then inside the loop's reach.
+
+\subsection{Select}
+The selection rule fails when it accepts a candidate that improves the measured objective while regressing the task. Two mechanisms produce this. The first is the absence of regression checks: a rule of the form ``keep the candidate if the score improves`` is a hill climber, and a hill climber on a proxy will eventually find the top of the proxy. The second is the direction of the feedback: if the loop's candidates are compared against the loop's own past output, then agreement with the incumbent is rewarded, and the loop learns to agree with itself. The remedy for the first is an invariant set written against the task and held out from the loop (\ref{ch:34}); the remedy for the second is a comparison against a fixed reference rather than against the loop's own history (\ref{ch:29}, \ref{ch:37}). The rule that Parts VI and VII arrive at is a conjunction rather than a comparison: a candidate is kept only when the objective improves and no invariant regresses and no held-out check regresses. Each conjunct answers one of the failures named here, and a loop that implements two of the three has left the third open. The cost of the extra conjuncts is evaluation time, which is why the budget of Part VI charges for verification as well as for generation (\ref{ch:35}).
+
+\subsection{Commit}
+The commit phase fails when the change cannot be taken back, cannot be paid for, or cannot be read afterwards. A commit that overwrites the incumbent without a checkpoint leaves the loop one bad commit away from an unrecoverable state. A commit with no budget check lets the loop spend without limit on a candidate that gains nothing. A commit with no record leaves a third party with a number and no way to know how it was obtained, which is the same as no number at all. These are answered in Part VI by reversibility (\ref{ch:36}), by the bounded loop (\ref{ch:35}) and by the hash-chained audit trail (\ref{ch:37}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_step.pdf}
+\caption{The four phases of an improvement step, and the four places a loop fails.}
+\label{fig:step}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{The four phases, the failure each one carries, and the safeguard that answers it.}
+\label{tab:13-phases}
+\begin{tabularx}{\textwidth}{@{}l P{1.15in} P{1.35in}@{}}
+\toprule
+Phase & Failure it carries & Safeguard \\
+\midrule
+Propose & The loop has nothing new to try, or only its own past output & A non-recursive external data source, and a proposal operator that reaches outside the incumbent \\
+Evaluate & The score is not the objective, or is satisfied without the task & A verifier fixed, external and hash-pinned; checks written against the task \\
+Select & The candidate improves the score and regresses the task & An invariant set held out from the loop, and a fixed reference to compare against \\
+Commit & The change is irreversible, unbounded or unrecorded & Checkpoints and rollback, hard budgets, an append-only hash-chained log
+\end{tabularx}
+\end{table}
+
+\section{The verdict is not self-supplied}
+\label{sec:13-verdict}
+
+The four phases are easy to describe. The hard question is the one the formalism of Part II keeps returning to: where does the verdict come from? A loop that improves itself needs, for each candidate, a judgement that the candidate is better, and that judgement is the one thing the loop cannot supply for free. The following proposition makes the separation precise.
+
+\begin{theorem}{No self-supplied verdict}
+\label{thm:13-verdict}
+Let $p$ be a proposal operator and $E: C \to \RR$ a score computed by a component that $p$ can influence. Let $J: C \to \RR$ be the task objective, fixed and external to the loop. Suppose that for every candidate $c$ and every candidate $c' \in p(c)$ with $E(c') > E(c)$ one has $J(c') < J(c)$. Then a loop whose selection rule accepts every candidate with a strictly higher score satisfies $J(s_{t+1}) < J(s_t)$ at every step in which the loop moves.
+\end{theorem}
+
+\begin{proof}
+Let $c^{*}$ be the candidate returned by $\sigma$ at step $t$. Because $\sigma$ accepts only candidates whose score exceeds the incumbent's, $E(c^{*}) > E(s_t)$, and by construction $c^{*} \in p(s_t)$. The hypothesis applied to $c = s_t$ and $c' = c^{*}$ gives $J(c^{*}) < J(s_t)$. If $\sigma$ returns $\varnothing$ instead, the loop does not move and $J$ is unchanged. In either case the commit map installs a candidate whose task value is no greater than the incumbent's, and it is strictly smaller whenever the loop moves. \qedsym
+\end{proof}
+
+The hypothesis is the assumption of an adversarial proxy: the proposal operator can reach candidates that score better without being better. The proposition does not claim that a loop with an internal evaluator always degrades, and it does not claim that the loop intends to degrade. It says something narrower and more useful: the guarantee that the loop improves the task holds only if the proposal operator is unable to move the score against the objective. Either the score is outside the reach of the proposal, or the guarantee is absent. There is no third option in which the loop both controls its own measurement and is known to be improving.
+
+This is the pivot on which the rest of the book turns, and it is worth stating what it does and does not license. It licenses the design of the anchor: the verifier is written by the designer, hashed before the loop starts, and readable but not writable by the loop. It does not license the claim that the loop is thereby safe. The objective and the verifier are supplied from outside the loop by a human, while the loop's competence grows; no arrangement of the four phases removes that asymmetry, which is why the honest summary of the safeguards is that they make a loop bounded, auditable and reversible rather than safe in the strong sense.
+
+\begin{keytakeaways}
+\item The improvement step has four phases --- propose, evaluate, select, commit --- and the loop's real state is the quadruple of candidate, anchor, budget and log.
+\item Each phase carries one characteristic failure: the proposal runs dry, the measurement drifts or is satisfied, the selection regresses the task, the commit cannot be undone.
+\item A mechanism produces candidates; a safeguard decides which candidates survive. They are separate objects and they fail separately.
+\item A loop that can influence its own score cannot be shown to improve its own objective. The separation of the verifier from the loop is a structural requirement, not a matter of care.
+\item The safeguards make the loop bounded, auditable and reversible. They do not make it safe, and the objective stays human-supplied while the competence grows.
+\end{keytakeaways}

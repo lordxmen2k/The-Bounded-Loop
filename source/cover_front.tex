@@ -1,0 +1,83 @@
+% =====================================================================
+%  Front cover — The Bounded Loop
+%  Typeset standalone at the 6 x 9 in trim, full bleed.
+%  Vertical positions are measured in inches from the foot of the page.
+%  The plate beneath is a screen-print: rays converging on one bound seal
+%  over a lattice of nodes.
+% =====================================================================
+\documentclass{article}
+\usepackage[paperwidth=6in,paperheight=9in,margin=0pt]{geometry}
+\usepackage{fontspec}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{microtype}
+
+\setmainfont[
+  UprightFont={Outfit Regular}, BoldFont={Outfit Bold},
+  ItalicFont={Outfit Regular}, ItalicFeatures={FakeSlant=0.20},
+  BoldItalicFont={Outfit Bold}, BoldItalicFeatures={FakeSlant=0.20},
+  Ligatures={TeX}]{Outfit}
+\setsansfont[
+  UprightFont={Outfit Regular}, BoldFont={Outfit Bold},
+  ItalicFont={Outfit Regular}, ItalicFeatures={FakeSlant=0.20},
+  BoldItalicFont={Outfit Bold}, BoldItalicFeatures={FakeSlant=0.20},
+  Ligatures={TeX}]{Outfit}
+\setmonofont[
+  UprightFont={DejaVu Sans Mono}, BoldFont={DejaVu Sans Mono Bold},
+  Ligatures={TeX}]{DejaVu Sans Mono}
+
+\definecolor{ground}{HTML}{0C1016}
+
+% ---- Standing identity, shared with the book and the back cover --------
+\input{identity.tex}
+\definecolor{ink}{HTML}{E6EBEF}
+\definecolor{inkdim}{HTML}{8B9BA7}
+\definecolor{accent}{HTML}{E0A458}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+\begin{tikzpicture}[remember picture,overlay]
+  % ---- the plate, full bleed ---------------------------------------------
+  \node[anchor=south west,inner sep=0] at (current page.south west)
+    {\includegraphics[width=\paperwidth,height=\paperheight]{../figures/cover_front_art.png}};
+
+  % ---- the eyebrow ---------------------------------------------------------
+  \node[anchor=south west,inner sep=0,text=accent,text width=4.6in,align=left] at ([xshift=0.62in,yshift=8.62in]current page.south west)
+    {\fontsize{7.4}{8.8}\selectfont\sffamily
+     \addfontfeatures{LetterSpace=22}\MakeUppercase{Recursive self-improvement, bounded}};
+
+  % ---- the title -----------------------------------------------------------
+  \node[anchor=south west,inner sep=0,text=ink] at ([xshift=0.62in,yshift=8.12in]current page.south west)
+    {\fontsize{27}{31}\selectfont\sffamily\bfseries THE BOUNDED LOOP};
+
+  \fill[accent] ([xshift=0.62in,yshift=7.72in]current page.south west)
+         rectangle ([xshift=2.60in,yshift=7.735in]current page.south west);
+
+  % ---- the promise ----------------------------------------------------------
+  \node[anchor=south west,inner sep=0,text=ink,text width=3.25in,align=left] at ([xshift=0.62in,yshift=7.30in]current page.south west)
+    {\fontsize{11.4}{14.4}\selectfont\sffamily
+     A self-improvement loop that can be bounded, audited, and rolled back.};";
+
+  \node[anchor=south west,inner sep=0,text=inkdim,text width=3.15in,align=left] at ([xshift=0.62in,yshift=6.58in]current page.south west)
+    {\fontsize{9.2}{12.2}\selectfont\sffamily\itshape
+     On what the loop must be unable to touch before it is safe to run.};
+
+  % ---- credits -------------------------------------------------------------
+  \node[anchor=south west,inner sep=0,text=ink] at ([xshift=0.62in,yshift=3.30in]current page.south west)
+    {\fontsize{12.4}{14.4}\selectfont\sffamily\bfseries GERALD ENRIQUE NELSON MC KENZIE};
+
+  \fill[accent] ([xshift=0.62in,yshift=3.08in]current page.south west)
+         rectangle ([xshift=1.20in,yshift=3.095in]current page.south west);
+
+  \node[anchor=south west,inner sep=0,text=inkdim,text width=3.9in,align=left] at ([xshift=0.62in,yshift=2.68in]current page.south west)
+    {\fontsize{8.4}{11.6}\selectfont\sffamily
+     \bookImprint\\
+     \bookEdition\\
+     Licensed under the \bookLicense\\
+     DOI \bookDOI};
+\end{tikzpicture}
+\null
+\end{document}

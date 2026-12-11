@@ -1,0 +1,200 @@
+\chapter{The Victorian Ancestry}
+\label{ch:02}
+
+\section{Two writers and a letter}
+\label{sec:02-letter}
+
+The phrase recursive self-improvement is modern. The suspicion behind it is
+not. In the middle of the nineteenth century at least two writers in Britain
+put forward the idea that the improvement of an organism and the improvement
+of a machine might be the same phenomenon, and that a sufficiently elaborate
+machine might therefore be expected to improve itself.
+
+Herbert Spencer's contribution was the doctrine of increasing complexity with
+no final term. His evolutionary writings treat the improvement of an
+organism as a process without an upper bound, and they extend the biological
+analogy to society, where the same argument applies to institutions rather
+than to bodies. What Spencer supplied to the ancestry of this book is the
+claim that there is no ceiling on the process, stated as a general principle
+rather than as a particular worry about a particular machine.
+
+Samuel Butler's contribution was sharper and stranger. The letter of 1863
+known as “Darwin among machines” is read in the standard literature as
+arguing that self-preservation and adaptive behaviour need not be marks of
+life. If a machine is a mechanism whose parts are organised in a particular
+way, then a sufficiently elaborate mechanism might exhibit the behaviour that
+biology attributes to organisms, and the difference between the two might be
+one of degree rather than of kind. His other writings, on memory and on the
+origin of language, press the same point from the side of consciousness: a
+sufficiently complex arrangement of matter might produce behaviour that looks
+like intention without anyone having intended it.
+
+The two contributions are not the same kind of claim, and the difference
+matters. Spencer's is a claim about a limit: no upper bound. Butler's is a
+claim about a mechanism: improvement need not be an act of intention, since a
+mechanism selected for its results will acquire, by selection alone, the
+appearance of a mechanism that intends to survive. The modern debate inherits
+both. It inherits Spencer's as the question of whether the process
+terminates, and Butler's as the question of whether a thing that merely does
+not break is thereby doing something, and whether the difference is detectable
+from the outside at all. This book answers the second question in the
+negative: nothing distinguishes an improver from an imitator except the
+criterion by which the two are judged, and if the criterion is not published
+then the question cannot be settled outside the laboratory. That is why the
+scope of this book is set by what can be audited rather than by what is
+feared.
+
+Two locators are missing from this chapter, and the omission is deliberate.
+Neither Spencer's evolutionary work nor Butler's letter has been checked
+against a primary record, so no venue, volume or page is printed for either.
+The claims attributed to them are the standard readings reported in the
+literature; where an argument needs a source, the argument is carried by the
+verified works named in the paragraphs that follow.
+
+\section{The gap between the prose and the equation}
+\label{sec:02-gap}
+
+The intuition is one thing; the equation is another, and the distance between
+them is the history worth telling. It took roughly eighty years after
+Butler's letter before anyone wrote the improvement loop down as an equation
+at all, and the mathematics that made the self-referential step legitimate
+came later still.
+
+The question the Victorians left open was whether a self-referential
+definition produces a contradiction. In the twentieth century it was settled,
+for programs, by Kleene's recursion theorem: for every transformation of
+partial recursive functions there is an index whose behaviour is that of the
+transformation applied to itself. The source is Kleene's Introduction to
+Metamathematics (North-Holland and D. Van Nostrand, 1952), and it is reached
+here through Moschovakis's retrospective account of the theorem and of its
+applications since 1938 (DOI 10.2178/bsl/1286889124). The result removes the
+verbal objection: a self-referential definition of a program is not of
+itself vicious, and it has a fixed point. What the theorem does not say is
+anything about the value of that fixed point. A fixed point may be worthless,
+and the existence of one is a mathematical fact rather than a semantic
+guarantee.
+
+The theorem is a licence, and a licence is not an achievement. What it
+establishes is that a self-referential improvement step can be written down
+without contradiction. What it leaves open are the two questions that organise
+the rest of this book. The first is what the sequence of iterations does:
+whether it converges, diverges or accelerates, and at what cost in compute.
+The second is how the loop knows that a candidate is better, and that
+question has no answer inside the loop, because a loop that supplies its own
+verdict has no verdict. The ancestry is silent on both, and the silence is not
+an oversight of the Victorian writers; it is a consequence of there being no
+fixed criterion in their account to be silent about.
+
+The next step was to put intelligence itself inside the frame. Legg and
+Hutter define intelligence as the optimal search over programs in an
+environment (DOI 10.1007/s11023-007-9079-x), and Hutter's formal treatment
+of sequential self-improvement asks what such a program should do about its
+own learning procedure (Hutter, Universal Artificial Intelligence: Sequential
+Decisions Based on Algorithmic Probability, Springer, Texts in Theoretical
+Computer Science, 2005, ISBN 3-540-22139-x). Two features of that framing
+matter for everything that follows. The first is that the environment is the
+only source of ground truth: an improvement that does not come from
+experience of the environment is an improvement in the system's opinion of
+itself. The second is that the question of what a system should do about
+itself is a question about a search over programs, and that the answer
+carries a price. By the no free lunch theorem for optimization
+(DOI 10.1109/4235.585893) no procedure improves on every task, so the gains
+of any improvement loop have to be paid for in assumptions, in environment, or
+in search.
+
+The change in the question is worth stating plainly. The Victorian question
+was whether machines can improve themselves at all, and it is a question
+about a capacity. The formal question is different: it is what the
+improvement operator is, what its iteration does, and what its cost is. The
+first is answered by a specification of the operator, the second by an
+analysis of the dynamics, the third by an accounting. A capacity question
+invites an anecdote. An operator question invites a proof or a measurement,
+and that is the difference between the subject of the Victorian writings and
+the subject of this one.
+
+Bostrom's separation of the ceiling from the dynamics (Bostrom,
+Superintelligence: Paths, Dangers, Strategies, Oxford University Press,
+2014) belongs to the same sequence of arguments and is the subject of the
+next chapter. Hofstadter's account of self-reference as a cultural theme
+(Hofstadter, Godel, Escher, Bach: An Eternal Golden Braid, Basic Books,
+1979) belongs to it too, and marks the point at which the strange loop
+stopped being a metaphor for machines and became a program for them.
+
+\section{What the ancestry supplies and what it lacks}
+\label{sec:02-legacy}
+
+Three things pass from the Victorian writings into the modern subject, and
+one thing does not.
+
+The first is the absence of a ceiling. Spencer's claim that improvement need
+not terminate supplies the intuition that a process of self-modification
+could in principle continue, and the modern fear and the modern opportunity
+are both built on it.
+
+The second is that the pressure comes from outside. Natural selection was the
+Victorian mechanism that produced improvement without a designer, and the
+analogy to a machine competing for survival is exactly the analogy in which
+the environment, and not the machine, decides what counts as better. This is
+the deepest thing in the ancestry and the seed of the principle that governs
+Part~VI of this book: the criterion must be outside the loop.
+
+The third is the claim that a machine is a mechanism rather than a substance,
+which licenses the thought that it can be taken apart, written down and
+rebuilt by somebody who is not the machine.
+
+What does not pass is the control. Neither Spencer nor Butler, on the
+standard readings, supplies a criterion the improving system cannot revise,
+a halting condition, or a notion of who adjudicates between successors. The
+Victorian writings are about what improvement is and what drives it. They say
+nothing about what stops it, or about how a third party could tell whether a
+given change was an improvement at all.
+
+A modern safety argument needs at least three things that the ancestry does
+not have: a criterion the improving system cannot rewrite, a rule that says
+when the process stops, and a record that a third party can read and check.
+The first answers the question of what counts as better, the second answers
+how long that answer is binding, and the third answers what happened. They
+are not decorations on a theory of improvement. They are the theory, for a
+loop that has to be run rather than merely described, and Part~VI of this
+book derives each of them from a failure that has actually been observed.
+
+That gap is the distance between the ancestry and the subject of this book,
+and the seven parts that follow are an attempt to close it: Part~II supplies
+the mathematics of the recursion, Part~III the mechanisms that actually
+work, Part~IV the record of what they did, Part~V the failures, Part~VI the
+safeguards, and Part~VII an implementation in which every safeguard is
+enforced and shown failing when it is broken.
+
+A second observation belongs here, because it cuts against the flattering
+version of the story. The intuition ran ahead of the machinery for most of a
+century, and when the machinery arrived it did not arrive in the form the
+intuition expected. What the twentieth century built was not a machine that
+improves itself by wishing. It was search against a fixed criterion, run by a
+harness that held the criterion still. Sutton's argument is the sharpest
+statement of what that arrangement achieved
+(richard-sutton.com/in-the-world/the-bitter-lesson, 13 March 2019), and it is
+also a caution about where the difficulty lies: not in the eloquence of a
+system's self-description, but in compute and in the quality of the
+environment it learns from.
+
+\begin{commonmyths}
+\item “The Victorians described recursive self-improvement.” They described
+the intuition that machines might improve themselves and that improvement
+might have no ceiling. The criterion, the halting rule and the mathematics
+are all later.
+\item “Spencer's argument was about machines.” Spencer's evolutionary
+writings treat improvement as unbounded in organisms and in society. The
+extension to machines is a later reading of them.
+\item “The letter of 1863 predicted self-building machines.” The argument of
+“Darwin among machines” concerns whether self-preservation is a property of
+life or a property of organisation. A machine that rewrites itself is a later
+extrapolation from it.
+\item “The mathematics arrived only in the twenty-first century.” The
+recursion theorem dates from the middle of the twentieth century (Kleene,
+1952, reached through Moschovakis, 2010), and the formalisation of
+intelligence as optimal search from 2005 and 2007.
+\item “The ancestry already contained the safety argument.” It contained the
+intuition that improvement is driven from outside the system. The
+auditability of that driver, and the question of who verifies it, are the
+subject of this book.
+\end{commonmyths}

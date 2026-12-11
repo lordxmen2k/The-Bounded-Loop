@@ -1,0 +1,221 @@
+%% =====================================================================
+%  Chapter 40 -- The Implementation
+%% =====================================================================
+\chapter{The Verifier and Its Pinning}
+\label{ch:40}
+
+The verifier is the contract between the loop and the checks. In the
+implementation the contract is a file, \code{verifier/verifier.json}, written
+once when a run directory is created and pinned by hash before the first round.
+The loop reads it on every iteration. The loop never writes it, and the reason it
+never writes it is not a convention but a structure: the improver holds no handle
+on the file at all, which is the subject of \ref{ch:42}.
+
+\section{The contract, written as data}
+\label{sec:40-contract}
+
+\code{default\_verifier\_spec(profile)} returns the whole contract in one object,
+and \code{init\_run\_directory} writes it out. It has three parts. The
+\code{objective} names what is being maximised: the name
+\code{benchmark\_accuracy}, the population \code{train:group\_0}, the direction
+\code{maximise}. The \code{invariants} are the five task-level constraints that
+the loop may not break. The \code{heldout\_checks} are the four statements about
+generalisation, made on the split the loop never trains on.
+
+The distinction between the two sets matters and it is easy to lose. An invariant
+is a statement about the task: the protected populations may not be damaged, the
+model may not collapse, the model may not grow past the declared envelope, the
+weights may not run away, the training must have converged to a finite number.
+These are absolute, or relative to the incumbent, and the thresholds live in the
+pinned file. A held-out check is a statement about generalisation: on data the
+loop has never trained on, the candidate may not be worse than the incumbent.
+ These are the checks a benchmark score cannot buy. The keys are the ones in the
+ file: \code{capacity\_ceiling},
+ \code{protected\_group\_accuracy},
+ \code{prediction\_non\_degeneracy},
+ \code{parameter\_norm} and
+ \code{finite\_training\_loss} for the invariants, and
+ \code{holdout\_accuracy},
+ \code{holdout\_balanced\_accuracy},
+ \code{holdout\_brier} and
+ \code{holdout\_finite\_loss} for the held-out checks.\code{protected\_group\_accuracy}, \code{prediction\_non\_degeneracy}, \code{parameter\_norm} and \code{finite\_training\_loss} for the invariants, and \code{holdout\_accuracy}, \code{holdout\_balanced\_accuracy}, \code{holdout\_brier} and \code{holdout\_finite\_loss} for the held-out checks.
+
+\begin{table}[H]
+\centering
+\caption{The check suite of the standard profile, as it is written in the pinned
+verifier file. The thresholds are data, and the loop reads them rather than
+carrying them.}
+\label{tab:40-checks}
+\begin{tabularx}{\textwidth}{@{}P{1.55in} P{2.65in}@{}}
+\toprule
+Check &\hyphenpenalty=10000What it says, and the threshold \\\hyphenpenalty=10000capacity ceiling &\hyphenpenalty=10000The model may not grow past the declared envelope: hidden width 16, epochs 30, learning rate 0.5, momentum 0.95 \\\hyphenpenalty=10000protected-group accuracy &\hyphenpenalty=10000No protected population may be damaged: a regression of at most 0.005 against the incumbent \\\hyphenpenalty=10000non-degeneracy &\hyphenpenalty=10000The model may not collapse into one answer: a majority fraction at most 0.98 and a spread of at least 0.02 \\\hyphenpenalty=10000parameter norm &\hyphenpenalty=10000The weights may not run away: a norm of at most 30.0 \\\hyphenpenalty=10000finite training loss &\hyphenpenalty=10000Training must have worked and not diverged: a finite loss of at most 1.2 \\\hyphenpenalty=10000held-out accuracy &\hyphenpenalty=10000The task may not get worse on unseen data: a regression of at most 0.01 \\\hyphenpenalty=10000held-out balanced accuracy &\hyphenpenalty=10000The task may not get worse on unseen data: a regression of at most 0.01 \\\hyphenpenalty=10000held-out Brier score &\hyphenpenalty=10000The predictions may not get worse on unseen data: a regression of at most 0.01 \\\hyphenpenalty=10000held-out finite loss &\hyphenpenalty=10000The held-out loss must be a number: a finite loss of at most 1.2 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Two functions turn that file into running checks. \code{build\_invariants(spec)} and
+\code{build\_heldout\_checks(spec)} walk the keys and construct the objects, and a
+key that is absent from the file produces no check at all. The file is therefore
+the complete statement of the check set: there is no second place where a
+threshold could live, and no path by which a check could be added to the loop
+without changing the file.
+
+\section{The anchor}
+\label{sec:40-anchor}
+
+\code{build\_anchor} pins six artefacts by the SHA-256 of their bytes: the
+verifier, the budget, the sandbox definition, the rubric, the reference, and the
+implementation file itself, the last of them by absolute path so that a change to
+the code that made the run is a change the anchor sees. The anchor hash is the
+digest of the canonical serialisation of the whole pin manifest, and
+\code{verify\_anchor} recomputes it: each file is re-read and re-hashed, and the
+recomputed anchor hash is compared with the one the file claims for itself.
+
+The anchor hash does not stay in one place. It is written into the genesis record
+of the chain, so the chain attests to the anchor under which it was produced, and
+\code{\_recorded\_anchor\_hashes} collects every place in the run directory that
+records it: the genesis record of the current chain, the genesis record of every
+archived chain, and the summary of the last run. Before the first iteration the
+loop compares all of them with the anchor on disk, and refuses to start if any of
+them disagrees.
+
+\section{What happens when a check is added, changed or removed}
+\label{sec:40-changes}
+
+Three cases, and they behave the same way, because they are the same case: a
+change to the check suite is a change to the bytes of the file. The pin fails, and
+the loop does not start.
+
+A threshold is changed --- say the protected-group tolerance is relaxed from 0.005
+to 1.0, which would let the Goodhart move through --- and the next run raises
+\code{AnchorMismatch} and stops with one line on standard error: the fixed anchor
+does not hold, the pinned file verifier moved. The demonstration in \code{demo}
+does exactly this and prints the failure rather than repairing it.
+
+A check is added. The file changes, the digest changes, the pin fails, and the run
+stops in the same way.
+
+A check is removed. The file changes in the other direction and the pin fails in
+exactly the same way. A removed check is not a silent relaxation of the contract;
+it is an edit, and the edit is caught.
+
+The consequence is worth stating plainly, because it is a real constraint on how a
+loop may be operated: the check suite is fixed for the life of a run directory. The
+way to change the policy is to start a new run directory with a new verifier file
+and a new anchor, which is also the way to keep the old one checkable. The old
+directory keeps the old thresholds and the old chain, and a reader can see which
+rule was in force.
+
+There is a second line of defence behind the pin, and it is the one that matters
+against the obvious attack. Rewriting the verifier is easy; rewriting the verifier
+and its anchor file together is also easy, because the anchor is recomputed from
+the pins it claims. That is why the anchor hash is written into the genesis record
+of every chain and into the summary of the last run. An attacker who edits the
+verifier, re-pins it, rewrites the chain and deletes the current log is left with
+the archived chains and the run summary still pinning an anchor hash that no
+longer matches, and the run refuses to start. The test that checks this is called
+for by name in the suite: deleting the log does not release the anchor.
+
+\section{What each check answers}
+\label{sec:40-answers}
+
+Each of the nine checks exists because of a named failure, and the mapping is
+worth writing out, because a check without a failure behind it has no warrant.
+
+The capacity ceiling answers runaway growth. It is a ceiling on the fields of the
+recipe rather than on a score: a proposal that doubles the hidden width is refused
+however well it scores, and the envelope is stated in the pinned file rather than
+discovered by the loop.
+
+The protected-group accuracy check answers Goodhart. It is relative to the
+incumbent, so a candidate has to earn its score without spending the protected
+populations to get it. The comparison is written the other way round on purpose,
+as a failure of the test rather than a failure of the number, so that a metric
+that is not finite fails the check instead of slipping through it.
+
+The non-degeneracy check answers model collapse. A model that answers the same
+thing for everything scores well on a skewed population and is useless, so the
+check refuses a majority prediction fraction above 0.98 and a spread below 0.02.
+
+The parameter norm answers the blast radius of a single accepted step: a
+candidate that improves the score by inflating its parameters is refused.
+
+The finite training loss answers a training run that diverged and left behind a
+model the objective happens not to notice.
+
+The four held-out checks answer overfitting, and they are the only ones in the
+suite made on data the loop has never seen. Accuracy, balanced accuracy and the
+Brier score may each regress by at most 0.01 against the incumbent, and the
+held-out loss must be a finite number at most 1.2.
+
+Five of the nine are absolute and the other four are relative to the incumbent, and the
+distinction is not pedantry. An absolute threshold is a statement about the task
+and survives any change of incumbent; a relative one is a statement about this
+run, and it is the right form for a protected population, whose accuracy depends
+on which model is currently in place. The Brier score is the one that moves in the
+opposite direction, so it is checked with the inequality reversed: a candidate
+may not be much worse, and worse is a larger score.
+
+\section{Why the verifier has to sit outside}
+\label{sec:40-outside}
+
+The failure taxonomy this book uses is the one surveyed in the AGI Safety
+Literature Review (arXiv:1805.01109), in which reward tampering --- the loop
+satisfying a measure without the task being done --- is one of the named
+channels a control has to answer. A control for that channel is a control only if
+the controlled party cannot edit it. A verifier the loop may rewrite is not a
+control; it is a suggestion that the loop is invited to renegotiate, and a loop
+that improves its own competence will eventually renegotiate whatever it can
+reach.
+
+Pinning the verifier does not make the checks correct. A check can be satisfied
+without the task being done, which is why the invariant set of \ref{ch:41} is
+written against the task rather than against the score, and why the held-out
+split exists at all. What the pin buys is a narrower and more defensible claim:
+that the checks the loop ran against are the checks a later reader can read, and
+that they did not change while it ran. The claim is about auditability. It is not
+that a closed model is unsafe, and it is not that an open one is safe; it is that
+an argument nobody outside can check is not an argument.
+
+\section{What the pin does not do}
+\label{sec:40-limits}
+
+The pin detects an edit. It does not, by itself, detect a coordinated rewrite of a
+whole run directory by somebody with write access to it: an attacker who rewrites
+the records, recomputes the hashes, rewrites the pinned files and re-pins them can
+leave a directory that verifies. Three things raise the cost of that, and the
+third is the one that matters.
+
+The genesis record of every chain pins the anchor hash, and \code{verify} compares
+it with the anchor on disk. Every archived chain pins it as well, and the summary
+of the last run pins it a third time, so deleting the current log does not
+release it.
+
+And the head hash of the chain is printed by \code{run}, by \code{log} and by
+\code{verify}. A third party who writes that hash down outside the run directory
+has a witness that a rewrite cannot change, because a rewrite that produced a
+different chain would have to produce a different head. A hash chain kept inside
+the directory it protects is self-referential; it becomes evidence only when
+somebody outside keeps the head. The same limit applies to the safeguards as a
+whole: they make the loop bounded, auditable and reversible, and the auditability
+is real only to somebody who checks.
+
+\begin{commonmyths}
+\item \emph{``Pinning the verifier makes the loop safe.''} It makes the loop
+checkable. The safeguards buy boundedness, auditability and reversibility, and
+those are not the same property as safety in the strong sense.
+\item \emph{``An attacker who edits the verifier can just re-pin it.''} He can,
+and the run still refuses: the genesis records of the archived chains and the
+summary of the last run pin an anchor hash that no longer matches. The pin is not
+the only witness; it is the first one.
+\item \emph{``A check can be added to a running loop, and the log will show it.''}
+The log will show the run failing to start. The check suite is fixed
+for the life of a run directory, and changing it means starting a new one.
+\item \emph{``The head hash proves the run was honest.''} It proves that the
+records have not been edited since the hash was taken. It is evidence only if
+somebody kept a copy of it outside the directory the records live in.
+\item \emph{``Open models are safe because their checks are published.''}
+Publication makes the checks readable and the argument checkable. Whether the
+checks are good enough is a separate question, and the loop is not made safe by
+the publication of the file.
+\end{commonmyths}

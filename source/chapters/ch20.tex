@@ -1,0 +1,101 @@
+%% =====================================================================
+%  Chapter 20 -- The Record
+%% =====================================================================
+\part{The Record}
+\chapter{What Improved, and by How Much}
+\label{ch:20}
+
+\section{What a ledger has to carry}
+\label{sec:20-ledger}
+
+A record of recursive self-improvement is a list of claims with numbers attached, and keeping one is mostly a discipline about which numbers are allowed to enter. Three conditions have to hold before a number belongs in a ledger. The thing that improved must be named, so that the reader knows what is compared with what. The quantity that improved must be named, because a system can gain on one measure while standing still on another, and a record that reports only the first is a record of the first. And the source that reports the quantity must be openable by the reader, so that the number can be checked rather than merely believed. The third condition is where writing about self-improvement most often fails, and it fails in a characteristic way: a result presented in a talk, in a press release, or in a paper behind a paywall is quoted with figures the reader cannot check, and the figure that circulates is the figure the authors would have liked to report.
+
+This chapter applies the third condition as a filter to the record rather than to the prose. Every entry carries an identifier, the quantity reported, and a mark for whether the full text was open when the ledger was compiled on 11 December 2026. Where the full text was open, the quantity is read from the paper and can be recomputed by anyone with the same code. Where it was not, the entry carries only what the registry record supports: title, authors, journal, volume, pages and date. No number is carried for such an entry, and no number is reconstructed from a secondary account, a press release, or a summary of a summary.
+
+That rule costs the ledger its most quotable results. Three of the entries below --- the self-play paper, FunSearch and AlphaTensor --- were read from their publisher's registry record alone, because their full texts are behind a paywall, and the ledger therefore carries no quantity for them at all. A fourth paywalled item, the collapse result, is a registry-record citation as well; it belongs to the failure record rather than to the ledger of improvements, and Chapter~\ref{ch:23} takes it up. What it carries for those entries is the claim in the title, which is a statement about direction rather than about magnitude, and the identity of the paper, which is what a reader needs in order to go and buy it.
+
+Two further exclusions are worth stating, because they are ordinary in the literature and would otherwise look like omissions. Results announced in a talk and not written up are outside the ledger altogether, since there is no document for a reader to open and no stable identifier to cite. And results whose only available description is a summary of a summary are outside it too, on the same grounds. The ledger is small on purpose: ten entries, of which seven carry a quantity, is a thin record for a field that talks about transformation, and thinness is the correct shape for a record that insists on being checkable.
+
+\section{The entries}
+\label{sec:20-entries}
+
+Table~\ref{tab:20-ledger} is the ledger of the entries that could be read, and Table~\ref{tab:20-paywalled} is the part of it that could not. The ordering is by the kind of improvement rather than by date, because the interesting structure of the record is not chronological but functional: every row is a loop whose feedback runs through some component, and the component is what the row is about.
+
+\begin{table}[H]
+\centering
+\caption{The empirical ledger: the seven entries whose full text was open, with the quantity each reports.}
+\label{tab:20-ledger}
+\begin{tabularx}{\textwidth}{@{}P{1.5in} P{2.85in}@{}}
+\toprule
+Result, and its source & What improved, and the measured quantity \\
+\midrule
+\hyphenpenalty=10000 STaR --- arXiv:2203.14465 & \hyphenpenalty=10000 CommonsenseQA: 60.0\% for the directly fine-tuned baseline, 68.8\% without rationalisation, 72.5\% with it. GSM8K: 5.8\%, 10.1\% and 10.7\% in the same order. \\
+\midrule
+\hyphenpenalty=10000 Self-Rewarding Language Models --- arXiv:2401.10020 & \hyphenpenalty=10000 AlpacaEval 2.0 win rate against the leaderboard's reference model: 9.94\%, 15.38\% and 20.44\% across three self-rewarding iterations. \\
+\midrule
+\hyphenpenalty=10000 SPIN --- arXiv:2401.01335 & \hyphenpenalty=10000 MT-Bench: 5.94 for the supervised baseline, then 6.46, 6.65 and 6.78 over three self-play iterations. \\
+\midrule
+\hyphenpenalty=10000 Compute-optimal test-time compute --- arXiv:2408.03314 & \hyphenpenalty=10000 Nearly matches the best-of-N baseline while using up to four times less test-time compute, sixteen generations against sixty-four. \\
+\midrule
+\hyphenpenalty=10000 s1 --- arXiv:2501.19393 & \hyphenpenalty=10000 Competition mathematics: a gain of up to 27\% over the comparison model, and 50\% to 57\% on AIME24 by extrapolating the test-time scaling curve. \\
+\midrule
+\hyphenpenalty=10000 AlphaEvolve --- arXiv:2506.13131; Nature 648, 312--319 (2025) & \hyphenpenalty=10000 Multiplication of two $4 \times 4$ complex matrices in 48 scalar multiplications, the first rank below 49 over a field of characteristic zero in fifty-six years; improved constructions in 14 multiplication targets; 23\% average speedup on the training kernels of a production stack. \\
+\midrule
+\hyphenpenalty=10000 Darwin Godel Machine --- arXiv:2505.22954 & \hyphenpenalty=10000 SWE-bench from 20.0\% to 50.0\%, and Polyglot from 14.2\% to 30.7\%, over the run of the self-improving agent. \\\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{The three entries whose full text was paywalled. The registry record carries the paper's identity and the claim in its title, and no quantity.}
+\label{tab:20-paywalled}
+\begin{tabularx}{\textwidth}{@{}P{1.5in} P{2.85in}@{}}
+\toprule
+Result, and its source & What the registry record carries \\
+\midrule
+\hyphenpenalty=10000 Self-play in chess, shogi and Go --- Science 362, 1140--1144 (2018) & \hyphenpenalty=10000 The policy trained against itself. The full text is paywalled, so the registry record is cited and no quantity is carried. \\
+\midrule
+\hyphenpenalty=10000 FunSearch --- Nature 625, 468--475 (2023) & \hyphenpenalty=10000 Program search under a fixed mathematical verifier. The full text is paywalled; the registry record is cited. \\
+\midrule
+\hyphenpenalty=10000 AlphaTensor --- Nature 610, 47--53 (2022) & \hyphenpenalty=10000 Multiplication algorithms discovered by reinforcement learning. The full text is paywalled; the registry record is cited. \\\end{tabularx}
+\end{table}
+
+The two tables are deliberately uneven. Seven of the ten entries carry a quantity read from an open text; three carry only a registry record. The unevenness is the point of the chapter rather than a defect of it, because a ledger that mixed the two kinds of entry without marking them would be exactly the document the filter is designed to prevent.
+
+Three of the open entries are iteration series, and they are worth reading as series rather than as points, because a point hides the shape of the loop. STaR moves a model from 60.0 to 68.8 to 72.5 per cent on CommonsenseQA; the self-rewarding loop moves a win rate from 9.94 to 15.38 to 20.44 per cent; SPIN moves a score from 5.94 to 6.46 to 6.65 to 6.78; and the compute-optimal work in the table is not a series at all but a comparison between two ways of spending one fixed budget. Read together, the series say something the points do not: the increments fall, or at best hold, and none of them rises. Chapter~\ref{ch:22} puts a cost model around that shape and Chapter~\ref{ch:23} asks what the shape predicts, but the shape is already in the ledger, and it is in the ledger because the papers report every iteration rather than the best one.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_record.pdf}
+\caption{What improved, and by how much: the empirical ledger.}
+\label{fig:record}
+\end{figure}
+
+\section{What a registry record licenses}
+\label{sec:20-registry}
+
+A registry record is a weaker object than a paper and a stronger object than a rumour. It establishes that a document exists, who wrote it, where it appeared, when it appeared, and what its title asserts. For the self-play paper of Silver and colleagues (\emph{Science} 362, 1140--1144, 2018, DOI 10.1126/science.aar6404) it establishes that a general reinforcement learning algorithm mastering chess, shogi and Go through self-play was reported in that journal at that volume and those pages. It does not establish what the algorithm reached, and the ledger therefore does not say. The same holds for FunSearch (Romera-Paredes and colleagues, \emph{Nature} 625, 468--475, 14 December 2023, DOI 10.1038/s41586-023-06924-6), for AlphaTensor (Fawzi and colleagues, \emph{Nature} 610, 47--53, 5 October 2022, DOI 10.1038/s41586-022-05172-4) and for the collapse result (Shumailov and colleagues, \emph{Nature} 631, 755--759, 24 July 2024, DOI 10.1038/s41586-024-07566-y).
+
+What a registry record does license is a claim about direction. The title of the self-play paper asserts that an algorithm reached mastery of three games through self-play; the title of the collapse paper asserts that models collapse under training on recursively generated data. Both are statements the reader can hold the authors to, and both are statements about the sign of an effect rather than its size. A reader who wants the size has three routes: buy the paper, ask the authors, or find an open document that quotes it. The third route is the one that produces the repair described next.
+
+One of the four paywalled papers admits a partial repair, and the repair shows how such repairs work. The AlphaEvolve preprint (arXiv:2506.13131) is open, and in its account of the earlier reinforcement-learning result it records that for multiplication of two $4 \times 4$ matrices over the field with two elements an algorithm of rank 47 exists, where Strassen's recursive construction has rank 49. The number is therefore traceable, but not to the paper that produced it: it is a second-hand statement inside a later, open document, and the ledger marks it as such rather than presenting it as a reading of the 2022 article. The distinction matters, because a reader who wants to check a claim has to know which document to check, and a number whose only route into the open literature runs through somebody else's paraphrase is a number with one more chance to be wrong.
+
+\section{What the numbers show}
+\label{sec:20-shape}
+
+Read the open entries together and three things stand out, and none of them is a property of the loop.
+
+The first is that the improvements are large relative to their baselines and small relative to the task. The Darwin Godel Machine (arXiv:2505.22954) records a rise on SWE-bench from 20.0 per cent to 50.0 per cent and on Polyglot from 14.2 per cent to 30.7 per cent across the run of a self-improving agent. The movement is large in the sense that matters to a practitioner, who had a quarter of the benchmark before and half of it after. But the benchmark is a fixed set of tasks with a fixed scoring function, and nothing in the record suggests the agent would have gone on improving had the set been twice as large.
+
+The second is that the loop is never the only component. STaR (arXiv:2203.14465) records on CommonsenseQA a directly fine-tuned baseline at 60.0 per cent, 68.8 per cent without rationalisation and 72.5 per cent with it. The difference between the last two figures is the rationalisation step; the difference between the first and the second is training on the model's own solutions filtered for correctness. Neither of those is the whole of the twelve and a half points, because the 60.0 itself came from ordinary supervised fine-tuning on the same corpus. The Darwin Godel Machine's own ablations make the same point in a different form: the agent outperforms both a variant without self-improvement and a variant without open-ended exploration, so the loop's contribution is one component of the result rather than the result.
+
+The third is that every successful entry has a criterion the loop cannot write. The correctness of a GSM8K answer, the rank of a matrix multiplication decomposition, the score of a benchmark, the definition of a winning position: in each case the yardstick was fixed by somebody else, and the loop's output was measured against it. That observation is the subject of the next chapter, which asks not whether the results are sound but what a third party could actually check about them.
+
+One further observation concerns the magnitudes themselves, and it is the one most often left out of accounts of this record. Four of the open entries report gains measured in units of a benchmark score, and the benchmark is finite: the maximum is whatever the best entry in the scoring table happens to be, and a loop that reaches it has reached the end of the measurable range rather than the end of the task. The fifth open entry, the compute-optimal work, reports something different in kind: not more capability but the same capability bought more cheaply, with up to four times less test-time compute for a comparable result. The distinction between an entry that raises a ceiling and an entry that lowers a cost is worth keeping in view through the rest of this part, because the economics of the loop in Chapter~\ref{ch:22} are driven by the second kind far more than by the first.
+
+\begin{keytakeaways}
+\item A number enters the ledger only when the thing that improved, the quantity that improved, and an openable source are all named.
+\item Where a full text is paywalled, the registry record supports the paper's identity and the claim in its title, and no quantity at all.
+\item The open entries show real movement: the Darwin Godel Machine from 20.0 per cent to 50.0 per cent on SWE-bench, the self-rewarding loop from 9.94 per cent to 20.44 per cent on AlpacaEval 2.0.
+\item The loop is never the only component. Ablations in the record attribute part of each gain to the loop and part to the training and scaffolding around it.
+\item Every successful entry names a criterion the loop could not write, and that is the property the next chapter takes up.
+\end{keytakeaways}

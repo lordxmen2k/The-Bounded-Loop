@@ -1,0 +1,199 @@
+\chapter{The Intelligence Explosion}
+\label{ch:03}
+
+\section{Ceiling and dynamics}
+\label{sec:03-ceiling-dynamics}
+
+The phrase intelligence explosion names two different questions, and the
+argument of this book depends on keeping them apart.
+
+The first is the ceiling. How good can the best possible system get, if the
+design is given as much thought as it can bear and the training run is given
+as much compute as it can use? The second is the dynamics. How fast does a
+system improve, and how does that rate compare with the rate at which the
+institutions around it can notice what is happening and do something about
+it? Bostrom's treatment of the subject separates them explicitly
+(Superintelligence: Paths, Dangers, Strategies, Oxford University Press,
+2014), and the separation is the most useful thing in it.
+
+The ceiling is the less interesting of the two, for a reason that is easy to
+state and easy to forget. The system that reaches the ceiling will have been
+built by a less capable predecessor. Whatever produces the last increment of
+capability is itself the output of an earlier stage of improvement, so the
+question of what the endpoint looks like is not the question that matters
+during the process of getting there. It is also not free. By the no free
+lunch theorem for optimization (DOI 10.1109/4235.585893), no procedure
+improves on every task, so any ceiling is paid for in assumptions, in
+environment or in search, and the size of the payment is a property of the
+procedure and not of the ambition.
+
+The dynamic question has a branching of its own, and Bostrom's dichotomy is
+the standard way of drawing it. A slow takeoff is one in which the process is
+gradual enough that the institutions around it keep the capacity to steer it;
+a fast takeoff is one in which it is not. The dichotomy is a matter for
+argument and evidence rather than for declaration, and the evidence that
+bears on it is the record of how fast real systems have actually improved,
+which Part~IV of this book sets out. The point for the present chapter is
+that the branch cannot be chosen by assertion. It is decided by the rate of
+improvement, and the rate is a property of a specified system in a specified
+environment.
+
+The technical literature has organised itself around the dynamic question,
+and it is worth seeing how. The standard survey of technical AGI safety
+(arXiv:1805.01109) gathers the proposals of the field's research agendas
+and finds that they cluster into value specification, reliability, control
+and security, with self-modification appearing as one item within those
+clusters rather than as a subject in its own right. That is the correct
+scale for the subject. A system that modifies itself raises a set of
+problems, and the set includes the usual ones about what the system is for,
+whether it does what it says, and whether it can be stopped.
+
+\section{Why speed is the dangerous quantity}
+\label{sec:03-speed}
+
+Why is the rate of improvement the quantity of interest? The answer is not
+that a fast loop reaches a higher endpoint. It is that a fast loop moves
+through a region in which the institutions that might respond to it cannot
+yet act.
+
+Let $g(t)$ be the capability of a loop at time $t$, and let the loop improve
+at a constant relative rate, so that $g(t) = g_0 e^{rt}$ with $r > 0$. Let
+the institutions that surround the loop respond with a latency $T$, and let
+the best countermeasure they can assemble by then have capability
+$h(T) = h_0 e^{r_h T}$, where $r_h$ is the rate at which they can improve
+their own tools. The advantage the loop holds at the moment the response
+arrives is the ratio
+
+\begin{center}
+$\displaystyle A(T) = \frac{g(T)}{h(T)} = \frac{g_0}{h_0} e^{(r - r_h) T}.$
+\end{center}
+
+The loop is beyond intervention at that moment when the advantage exceeds
+unity, that is when
+
+\begin{center}
+$\displaystyle (r - r_h) T > \log \frac{h_0}{g_0}.$
+\end{center}
+
+Three things follow, and each of them is a reason to take speed seriously.
+The advantage grows exponentially in the response latency $T$, so a modest
+excess rate is decisive when the institutions are slow and harmless when they
+are fast. The advantage grows linearly in the excess rate $r - r_h$, so the
+quantity that matters is not the rate of the loop but the difference between
+the rate of the loop and the rate of the response. And the gap $g_0$, the
+distance between the loop and the institutions at the start, enters only
+through a logarithm, so a system that begins far behind does not stay far
+behind for long if it improves faster.
+
+Two features of the model deserve comment, because they are where a safety
+argument has to do work. The first is that $T$ appears in the exponent, so
+the safety of a loop depends on the latency of the institutions around it,
+which is a fact about societies rather than about models; the same loop in a
+setting with fast feedback is in a different regime from the same loop in a
+setting with slow feedback, and no property of the loop alone distinguishes
+the two. The second is that the model contains no account of what the loop
+is improving towards. It says how fast a gap opens. It says nothing about
+what closes it, and closing the gap is what the safeguards of Part~VI
+attempt.
+
+None of this says that any particular loop improves at any particular rate.
+The model is a model, and the rates in it are not measured. What the model
+does show is the shape of the argument: the danger is a property of the gap
+between two growth rates measured against a latency, not of the loop alone.
+A loop cannot make itself safe by being modest in isolation, and a loop
+cannot be made dangerous by a decision taken after the fact.
+
+\section{What is sold when recursive self-improvement is sold as unsafe}
+\label{sec:03-sold}
+
+The fear is a commercial instrument as well as a description, and the two
+uses are worth separating because they lead to different conclusions.
+
+What is sold is usually a package of three claims. The first is inevitability:
+the loop will run away unless it is stopped. The second is irreversibility:
+no safeguard can act in time, because the process outruns the institutions
+that might restrain it. The third is urgency: the decision has to be taken
+now, before the window closes. Each of the three is a claim about dynamics.
+None of them is a claim about the ceiling, and none of them is a claim that
+can be assessed without saying which loop is meant, what improves, what
+measures the improvement, what stops it, and what the loop may not touch. As
+claims about a specified loop they are checkable; as claims about recursive
+self-improvement in general they are not checkable at all.
+
+There is a second thing being sold, which is a claim about who is entitled to
+say that a loop is under control. A safety argument that nobody outside the
+laboratory can check is not a safety argument; it is a report. The
+difference is not a matter of politeness. A report cannot be falsified, so it
+cannot be corrected, and the organisations that might act on a genuine danger
+have no way to tell a report from a finding. This is the reason the rest of
+this book is written about open models, and the reason the argument of
+\ref{ch:06} is about auditability rather than about the behaviour of any
+particular closed system.
+
+Nothing in this separation is a claim that the failures are imaginary. The
+record contains failures that have nothing to do with runaway dynamics: a
+model trained on recursively generated data can collapse, and the result is
+documented (DOI 10.1038/s41586-024-07566-y); recursive self-distillation
+carried out without any deliberately harmful step can drift progressively away
+from the behaviour it started with, and that too is documented
+(arXiv:2610.22467). These are quiet failures of loops that ran, and they are
+the failures the safeguards of Part~VI answer. What the record does not
+contain is an instance of a loop that escaped its budget, its criterion or
+its sandbox. The fear and the failures are different objects, and a book that
+conflates them ends up answering neither.
+
+\section{The engineering question}
+\label{sec:03-engineering-question}
+
+Once the ceiling and the dynamics are separated, the engineering question
+can be stated in the form in which it can be worked on. It is not: does
+recursive self-improvement end in catastrophe? The question is: given a
+specified loop, what are the properties that have to hold for the loop to be
+run rather than merely discussed, and what has to be fixed, audited and
+reversible while it runs?
+
+The answer this book develops has three parts, and each answers one of the
+four questions of \ref{sec:01-checklist}. Bounded means that the loop has
+budgets in iterations, in time and in tokens, and that it halts when the
+improvement it is buying falls below a threshold rather than when the budget
+runs out, so that the loop decides that it has converged instead of being
+stopped. Auditable means that the criterion is fixed outside the loop and
+hash-pinned, that the improver has no write access to the criterion, the
+budget, the halt controller or the log, and that every round is recorded in a
+form a third party can replay. Reversible means that every candidate is
+checkpointed, that the best known-good candidate is retained, and that the
+loop commits to a candidate set and never to a deployment.
+
+These three properties are not a claim of safety in the strong sense. They
+say that the loop can be stopped, examined and undone; they do not say that
+its objective is the right one, and they cannot, because the objective is
+supplied by the designer and the loop's competence grows against it. No set
+of safeguards closes that gap, and the reason is structural rather than a
+matter of insufficient engineering. The best they can do is make it possible
+to run a loop that is improving while the question of its objective is still
+open, which is the situation anyone actually faces.
+
+The three properties are also the shape of the rest of the book. Part~V
+establishes the failures that each property answers, Part~VI states the
+properties as mechanisms, and Part~VII gives an implementation in which each
+mechanism can be broken deliberately and the resulting failure observed
+rather than argued about.
+
+\begin{commonmyths}
+\item “The explosion is about the ceiling.” The ceiling is a separate
+question, and a less interesting one during the process. What matters is the
+rate of improvement measured against the rate at which institutions can
+respond.
+\item “A fast takeoff means a very large endpoint.” It means an interval in
+which the system is more capable than anyone who could intervene and not yet
+constrained by anyone who could.
+\item “Bounding the loop makes it safe.” Bounding, auditing and reversibility
+are what the safeguards buy. The objective stays the designer's while the
+loop's competence grows, and no set of safeguards changes that.
+\item “The fear of recursive self-improvement is manufactured.” The failures
+in the record are real, and two of them are documented. What the record does
+not contain is a loop that escaped its budget, its criterion or its sandbox.
+\item “Irreversibility is a property of intelligence.” It is a property of
+write access: what the loop is permitted to change, and who is holding the
+verifier.
+\end{commonmyths}

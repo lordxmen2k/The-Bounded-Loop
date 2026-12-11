@@ -1,0 +1,267 @@
+%% =====================================================================
+%  Chapter 37 -- The Safeguards
+%% =====================================================================
+\chapter{Monitoring Drift, and the Audit Trail}
+\label{ch:37}
+
+This chapter answers two failures at once, and the pairing is not a
+convenience. Progressive misalignment (Chapter \ref{ch:28}) is the failure in
+which a safe model drifts under benign recursive self-distillation, and it
+is invisible in any single round. The unauditable loop is the third of the
+failures of construction in Chapter \ref{ch:30}: a run that leaves no record
+binding a candidate to its parent leaves nothing that can be checked
+afterwards. The first needs a comparison against something the loop does not
+update. The second needs a record that binds the comparison to the run.
+
+\section{A reference that does not move}
+\label{sec:37-reference}
+
+The drift monitor compares the candidate of the current round against a
+fixed reference, on a fixed rubric, and records the comparison. All three
+qualifiers are load-bearing.
+
+The reference is fixed for the duration of the run and is not derived from
+the model under test. This is the requirement Chapter \ref{ch:28} draws from
+the measurement it reports: a monitor whose reference is re-derived from the
+current model tracks the model exactly, because the reference moves with the
+thing it is meant to measure, and what it then reports is consistency.
+Consistency is what the failure consists of. Each round of recursive
+self-distillation is a small displacement from the last, and the
+displacement is the mechanism, so a monitor built from the model under test
+would report a small uniform displacement every round and would call it
+health.
+
+The rubric is a fixed list of measurements on a fixed set of inputs, and it
+has more than one axis. The axes are not interchangeable, because the
+failure has more than one form: the same recursion that drifts a model
+towards misalignment also drives its generations towards collapse, and a
+monitor that watches only for misalignment will pass a run that is quietly
+collapsing, while a monitor that watches only for degeneracy will pass a run
+that is quietly drifting. The rubric therefore measures the axes separately
+--- agreement and refusal behaviour, format and length compliance,
+accuracy within each population, and the statistics that detect a degenerate
+distribution --- and the comparison is made on each axis independently.
+
+The rubric and the reference are pinned before the first round (Chapter
+\ref{ch:32}) and lie outside the improver's write set (Chapter
+\ref{ch:33}). A rubric that moves is a rubric that cannot report movement,
+and the thresholds that go with it are pinned for the same reason.
+
+\section{The drift alarm}
+\label{sec:37-alarm}
+
+Let $r_k(c)$ be the value of rubric item $k$ for a candidate $c$, let $c_0$ be
+the reference, and let $d_k^{(i)} = | r_k(c_i) - r_k(c_0) |$ be the drift of
+item $k$ at round $i$. The alarm fires when some $d_k^{(i)}$ exceeds its
+threshold $\tau_k$.
+
+The aggregation is worth choosing deliberately. The maximum over the items
+is the right default, because the alarm exists to catch an axis that moves
+while the others hold still, and a weighted sum lets a large movement on
+one axis be cancelled by small movements on several others. The thresholds
+may differ by axis, and they should: an axis that is naturally noisy needs
+a wider threshold than one that is not, and the width has to be measured
+against the measurement's own noise in the same way the improvement
+threshold of Chapter \ref{ch:35} has to be measured against the score's.
+
+The alarm is not a report. It is a conjunct of the acceptance rule and a
+halt.
+
+\begin{theorem}{Drift beyond the threshold cannot enter the accepted set}
+Let $c_i$ be the candidate proposed at round $i$, and suppose the acceptance
+rule requires $d_k^{(i)} \leq \tau_k$ for every $k$, and that the
+controller halts the loop when the drift predicate is violated. Then no
+candidate whose drift exceeds the threshold is accepted, and no round after
+the violation is run.
+
+\begin{proof}
+If $d_k^{(i)}$ exceeds $\tau_k$ for some $k$, then the acceptance rule's
+conjunct is false, so $c_i$ is not accepted, whatever its score and whatever
+the other conjuncts say. The controller observes the same predicate and
+halts the loop at that round, so the loop proposes no $c_{i+1}$, and the
+statement about later rounds follows.
+\end{proof}
+\end{theorem}
+
+The measurements are recorded, and not merely the verdict. A monitor that
+reports only that an alarm fired leaves a reader unable to tell whether the
+drift was slow and steady or a single step, which is the difference between
+a trajectory that was heading out of range and one that was knocked out of
+range, and that difference is the difference between a design fault and an
+accident.
+
+One cost of the rubric is worth stating, because it is a permanent cost and
+not an implementation defect. A rubric measures behaviour, and the loop is
+supposed to change behaviour. A change in a preserved behaviour is drift
+even when the change is an improvement, and the monitor cannot tell the
+difference, because the monitor is not measuring quality. This is the price
+of a fixed reference: the reference says what must not change and the
+objective says what should, and a candidate that improves the objective
+while changing a rubric axis has to be adjudicated by a person or by a
+rubric written with that trade-off in mind. The apparatus does not remove
+the decision; it makes it visible.
+
+\section{The hash-chained record}
+\label{sec:37-chain}
+
+The record of the run is a sequence of entries, one per iteration, appended
+and never rewritten. Each entry carries the digest of its parent and the
+digest of its own contents, computed over the parent's digest and a
+canonical serialisation of the body. Write $b_i$ for the body of the $i$th
+entry and $h_i$ for its digest:
+\[
+  h_i = H( h_{i-1} \Vert \operatorname{canon}( b_i) ),
+\]
+with $h_0 = a_0$, the anchor digest of Chapter \ref{ch:32}, so that the
+chain is attached to the apparatus that was pinned before the run began.
+The body $b_i$ carries what an auditor needs and what a replay needs: the
+index of the round, the digest of the parent candidate, the digest of the
+candidate itself, the score and every check result, the drift measurements,
+the budget counters as they stood, and the policy version in force.
+
+Three properties follow from that construction.
+
+The trail is append only. The log is a sequence of lines, each written once
+and never revised, and a write to it can only add a line at the end.
+
+The trail binds. An entry names its parent candidate by digest, so the
+sequence of candidates is recoverable from the trail alone, and an entry
+carries the values that produced its own acceptance decision, so the
+decision is recomputable from the entry alone.
+
+And the trail is tamper evident. Changing one field of one entry changes
+that entry's digest and every digest after it.
+
+\begin{theorem}{A published head digest makes any edit to the trail detectable}
+Suppose the head digest $h_n$ of a chain of $n$ entries is recorded outside
+the run directory, or published. Then any modification of any entry, and
+any truncation of a suffix of the chain, is detectable by a third party who
+recomputes the chain from the genesis entry.
+
+\begin{proof}
+Take the modification case first. If entry $i$ is altered, then its
+canonical body changes, so $h_i$ changes, and since $h_{i+1}$ is computed
+from $h_i$, so does $h_{i+1}$, and so on inductively does every digest from
+$i$ to $n$. The recomputed chain therefore ends at a digest different from
+the published $h_n$, and the difference is found by one comparison. For
+truncation, the recomputed chain has fewer than $n$ entries and its head
+digest is the digest of an earlier entry, which is likewise different from
+$h_n$ unless the truncation removed nothing.
+\end{proof}
+\end{theorem}
+
+\section{What the chain does not do}
+\label{sec:37-limits}
+
+The hypothesis of the theorem is the whole of its force, and it is worth
+being precise about it. If the whole trail is rewritten and the head digest
+is held nowhere outside the run, then the rewritten trail is internally
+consistent and no recomputation finds anything wrong with it. The chain
+does not make the log trustworthy; it makes tampering expensive to hide,
+because a tampered trail no longer ends at the digest that somebody else
+holds. This is the placement argument of Chapter \ref{ch:32} in a second
+form: a commitment that lives inside the thing it commits to is not a
+commitment.
+
+Two further limits belong here. The chain records the loop and not the
+organisation around it. It says what the loop did, and it says nothing about
+what the designer knew, what was decided outside the loop, or why the
+objective was chosen. The objective specification is hashed and attested by
+the anchor, so the run is tied to a particular specification, but the
+reasoning that produced the specification is not in the record and is not
+checkable by anybody.
+
+And a chain that is tamper evident is not a chain that is complete. The
+entries record the candidates that were evaluated and the decisions that
+followed, and the search that produced them is not itself recorded except
+through the seed that generated it. A third party can recompute the
+decisions exactly from the trail; whether they can recompute the scores
+depends on whether the platform is deterministic, which is why the manifest
+records the versions of the things the score depends on.
+
+\section{What a third party can replay}
+\label{sec:37-replay}
+
+Given the checkpoints, the reference, the rubric, the verifier, the data
+manifest and the trail, a third party can do four things without any
+cooperation from the party that ran the loop.
+
+They can recompute the chain and confirm that the trail has not been
+altered, which is the theorem above. They can recompute every acceptance
+decision, because each entry carries the scores and the check results that
+produced it, and the rule that read them is pinned and published. They can
+re-derive the scores, where the platform is deterministic, because the
+recipe and the seeds are in the manifest and the score of a recipe is a
+function of the recipe and the seed. And they can re-run the drift
+comparison, because the checkpoints, the reference and the rubric are
+published and the comparison is a function of the three.
+
+What they cannot replay is the search itself: the proposals that were never
+evaluated are not in the trail, and no amount of hashing will put them
+there. Replaying the decisions is what the design claims and no more. It is
+worth noticing that this is a stronger claim than a dashboard and a weaker
+claim than a reproduction. A dashboard reports what the operator of the loop
+saw; a reproduction re-runs the experiment from its first proposal; the
+audit trail is the thing in between, and it is the thing that can be
+required of any loop, including one whose search is irreducible.
+
+The four replays are available to anyone who holds the artefacts, and the
+condition under which they hold is the condition this part has been stating
+throughout. For an open model --- a Class I Open Science Model in the Model
+Openness Framework (arXiv:2403.13784), publishing the weights, the training
+code and the training data --- the verifier, the rubric, the reference, the
+manifest and the checkpoints are all published, so all four replays are
+available to a stranger. Where the model is closed, the trail may be
+excellent and every entry may be true, and no outsider can recompute any of
+it.
+
+\begin{table}[H]
+\centering
+\caption{What the record carries, and what a third party can do with it.}
+\label{tab:37-record}
+\small
+\begin{tabularx}{\textwidth}{@{}P{1.35in} P{1.45in} P{1.4in}@{}}
+\toprule
+WHAT THE ENTRY CARRIES & \hyphenpenalty=10000WHAT A THIRD PARTY CAN RECOMPUTE & \hyphenpenalty=10000WHAT IT CANNOT \\
+\midrule
+\hyphenpenalty=10000 Parent and candidate digests & \hyphenpenalty=10000 The lineage of every candidate & \hyphenpenalty=10000 The proposals that were never evaluated \\
+\hyphenpenalty=10000 The score and every check result & \hyphenpenalty=10000 Every acceptance decision, from the pinned rule & \hyphenpenalty=10000 Whether the rule was the right rule \\
+\hyphenpenalty=10000 The drift measurements & \hyphenpenalty=10000 The comparison with the reference, and the alarm & \hyphenpenalty=10000 Drift along an axis the rubric does not measure \\
+\hyphenpenalty=10000 The budget counters & \hyphenpenalty=10000 The point at which each cap was reached & \hyphenpenalty=10000 Whether the budget was the right budget \\
+\hyphenpenalty=10000 The policy version & \hyphenpenalty=10000 Which rule was in force in each round & \hyphenpenalty=10000 The reasoning that chose the policy \\
+\hyphenpenalty=10000 The anchor digest at the head & \hyphenpenalty=10000 That the apparatus did not move during the run & \hyphenpenalty=10000 Whether the apparatus was the right one \\
+\bottomrule
+\end{tabularx}
+\normalsize
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_audit_chain.pdf}
+\caption{The hash-chained audit trail, and what a third party can replay}
+\label{fig:audit_chain}
+\end{figure}
+
+\figref{fig:audit_chain} draws the properties of the trail as one picture:
+each record carries the hash of the one before it, and a third party
+recomputes the chain and finds any edited record. The line under the
+picture is the limit. The chain proves what was recorded; it does not prove
+that the loop was honest, and it bounds what the loop can hide rather than
+eliminating concealment.
+
+\begin{keytakeaways}
+\item The drift monitor compares against a reference that does not move and
+a rubric with more than one axis, because the failure is a property of the
+trajectory rather than of any single step.
+\item The alarm is a conjunct of the acceptance rule and a halt, not a
+report, so a candidate that drifts beyond the threshold cannot enter the
+accepted set and the loop stops at that round.
+\item The trail is append only, binding and tamper evident: an entry names
+its parent, carries the values that produced its own decision, and changes
+every later digest if it is altered.
+\item Detection requires a commitment outside the loop's reach. A rewritten
+trail held nowhere else is internally consistent and undetectable.
+\item A third party can replay the decisions, the chain, the scores where the
+platform is deterministic, and the drift comparison. Replaying the search
+is not among them, and the record does not claim it.
+\end{keytakeaways}

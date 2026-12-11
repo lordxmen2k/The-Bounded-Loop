@@ -1,0 +1,96 @@
+%% =====================================================================
+%  Chapter 21 -- The Record
+%% =====================================================================
+\chapter{Which of Those Systems Were Open}
+\label{ch:21}
+
+\section{Two things a result has to publish}
+\label{sec:21-two-things}
+
+A result is checkable in two independent ways, and the ledger of Chapter~\ref{ch:20} separates them. The first is the artefact: the weights, the code, the data and the configuration that produced the result. The second is the evaluation: the thing that decided that one candidate was better than another. To re-run a result a third party needs the artefact; to re-check the number it needs the evaluation. Either can be published while the other is withheld, and the interesting cases in the record are exactly the cases where they come apart.
+
+The separation is easy to miss because the two are usually confused with the paper. A paper is a description of both, and when the paper is closed a reader is inclined to conclude that nothing about the result can be checked. That conclusion is wrong in one direction and right in the other. It is wrong where the evaluation is independently available: the correctness of a discovered program, the rank of a matrix multiplication decomposition, the rules of a game, the answer key of a benchmark. Each of those can be checked by anybody who has the relevant object, whether or not the article describing it is behind a paywall. And it is right where the evaluation is a model that scores other models, because such a score is only as checkable as the scorer, and a scorer that is not published cannot be checked by anybody outside the organisation that owns it.
+
+Checking is not a vague property either. A third party has checked a result when they can reach the reported number without asking the author for anything, using only what the publication and the artefacts provide. The test is deliberately strict, because a check that requires the author's cooperation is not a check that anybody outside can rely on.
+
+Tables~\ref{tab:21-artefact} and~\ref{tab:21-model} read the record along these two axes, the first for the entries whose check does not pass through the model and the second for the entries that depend on a learned model or on a learned scorer. The right-hand column of each row is the part of the claim that no outside party can check. It is never empty, and in the rows where the artefact is closed it is very long. That is the result Chapter~\ref{ch:24} draws out: the record supports a claim about checkability, and it does not support a claim about safety in either direction.
+
+\section{The ladder the framework provides}
+\label{sec:21-ladder}
+
+The Model Openness Framework (White and colleagues, arXiv:2403.13784), in the January 2025 specification issued by the Linux Foundation for AI and Data Foundation, sorts a release into one of three classes. Class III, the Open Model, is the entry point: the model architecture, the final model parameters, a technical report or research paper, the evaluation results, a model card and a data card. Class II, the Open Tooling Model, adds the training, validation and testing code, the inference code, the evaluation code, the evaluation data and the supporting libraries. Class I, the Open Science Model, adds the research paper, the datasets, the data preprocessing code and the intermediate model parameters. Each class requires all of the components of the classes below it, released under appropriate open licences, and a release that omits a required component does not qualify for that class at all.
+
+The classes are cumulative, so the shortest way to state the book's scope is to name what has to be published for a training run to be re-derivable: the weights, the training code and the training data. That combination sits at the top of the ladder rather than the bottom of it, and it is worth noticing that the framework's own entry class does not include it. A Class III release lets a third party study, modify and redistribute a model and read the documentation around it. It does not let that third party train it, check the evaluation or reproduce the run. Raji and colleagues (arXiv:2111.15366) supply a warning that matters for everything in this part, and the framework's component list does not answer it: a benchmark is a stand-in for a capability, the fit between the stand-in and the capability is a construct-validity claim, and no amount of published code establishes it. Their paper is a position paper on that claim rather than a checklist, and the methods they recommend in place of chasing general benchmarks are the ones a loop's verifier has to be built from: test suites, audits and adversarial testing; error, disaggregated and counterfactual analysis; ablation testing; and the analysis of model properties orthogonal to the outputs.
+
+The worked example the framework offers is the OLMo 2 release (Team OLMo and colleagues, arXiv:2501.00656), whose own paper names the artefacts it publishes: the model weights, the full training data, the training code and recipes, the training logs and thousands of intermediate checkpoints. A third party holding that distribution can, in principle, re-derive the training run. What they get from it is a checkable training run and not a certified model, and the difference between those two things is the difference between an auditability claim and a safety claim.
+
+\section{The record read against the ladder}
+\label{sec:21-record}
+
+\begin{table}[H]
+\centering
+\caption{The entries whose check does not pass through the model: the artefact is the thing to be verified, and the evaluation is stable.}
+\label{tab:21-artefact}
+\begin{tabularx}{\textwidth}{@{}P{1.4in} P{1.6in} P{1.2in}@{}}
+\toprule
+Result & What a third party can check & What remains unchecked \\
+\midrule
+\hyphenpenalty=10000 Self-play, Science 362, 1140--1144 (2018) & \hyphenpenalty=10000 The registry record; and, in principle, the games themselves, whose rules and histories are public and deterministic & \hyphenpenalty=10000 The training procedure, the training data, and every number in the article \\
+\midrule
+\hyphenpenalty=10000 FunSearch, Nature 625, 468--475 (2023) & \hyphenpenalty=10000 The correctness of a discovered program, which anyone holding the program can verify by execution & \hyphenpenalty=10000 The search itself; the article's text is not open \\
+\midrule
+\hyphenpenalty=10000 AlphaEvolve, arXiv:2506.13131 & \hyphenpenalty=10000 The evaluation, which is a rank computation; a discovered algorithm can be checked by anyone who runs it & \hyphenpenalty=10000 The pipeline that proposes the candidates, which is not published \\
+\midrule
+\hyphenpenalty=10000 AlphaTensor, Nature 610, 47--53 (2022) & \hyphenpenalty=10000 An algorithm produced by the method can be verified by anyone who runs it & \hyphenpenalty=10000 The article's text, its training setup and its numbers \\\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{The learned-model entries, and the framework's worked example.}
+\label{tab:21-model}
+\begin{tabularx}{\textwidth}{@{}P{1.4in} P{1.6in} P{1.2in}@{}}
+\toprule
+Result & What a third party can check & What remains unchecked \\
+\midrule
+\hyphenpenalty=10000 STaR, arXiv:2203.14465 & \hyphenpenalty=10000 The filter, the rationalisation step and both result tables, stated in an open text; the answer keys are public & \hyphenpenalty=10000 Whether the gain survives outside the two datasets \\
+\midrule
+\hyphenpenalty=10000 Self-Rewarding, arXiv:2401.10020 & \hyphenpenalty=10000 The iteration procedure and the preference data fixed at the start & \hyphenpenalty=10000 The judge, which is a closed model; the win rate is only as checkable as the scorer \\
+\midrule
+\hyphenpenalty=10000 Darwin Godel Machine, arXiv:2505.22954 & \hyphenpenalty=10000 The code, which is open-sourced, and the two public benchmarks, so both numbers can be recomputed & \hyphenpenalty=10000 The fidelity of the sandbox and of the human oversight the article describes \\
+\midrule
+\hyphenpenalty=10000 OLMo 2, arXiv:2501.00656 & \hyphenpenalty=10000 Weights, training data, code and recipes, training logs and intermediate checkpoints: the training run in principle & \hyphenpenalty=10000 Nothing in the distribution; this row is the framework's worked example, not a result \\\end{tabularx}
+\end{table}
+
+Two patterns run through the two tables. The first is that the mathematical entries are in the best position. For FunSearch, for AlphaEvolve and for AlphaTensor, the thing the loop produced is an object with a decidable correctness condition, and the check does not pass through the model at all: a reader who is given the program can run it and know whether it is right. The evaluation is external to the artefact and stable, which means the artefact can be checked by a third party even when the paper is closed. This is the strongest auditability position in the record, and it is reached not by publishing more but by choosing a task whose correctness does not depend on a judgement call.
+
+The second pattern is that every learned-model entry depends on something outside the loop that the loop was given at the start. STaR's filter reads the ground-truth answer; the self-play work reads human-annotated demonstrations; the self-rewarding loop reads a fixed set of preferences; the evaluation in each case is a published benchmark with a published scoring rule. Openness, in these rows, buys the third party the ability to re-run the parts of the pipeline that were written down, and it buys nothing at all about the parts that were not.
+
+The Darwin Godel Machine row shows the strongest case in the record and the weakest at the same time. Its code is open-sourced and its two benchmarks are public, so a third party can recompute both of the numbers the paper reports, and there is no judge and no proprietary component anywhere in the measurement. What cannot be checked is the claim the paper makes about how it ran: the fidelity of the sandbox that kept the self-modifying agent inside its workspace, and the degree of human oversight. Those are claims about the process rather than about the outcome, and they are exactly the claims an audit trail exists to support. Chapter~\ref{ch:37} takes that up.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_auditability.pdf}
+\caption{For each result in the record, what a third party could check.}
+\label{fig:auditability}
+\end{figure}
+
+\section{What openness does not buy}
+\label{sec:21-openness-limits}
+
+It is worth being exact about the limits of the claim, because the claim is easy to overstate in the direction that flatters the argument. Openness is a property of a distribution, not of a behaviour. A fully open model can be run badly, a closed model can be run carefully, and the framework's classes say nothing about either outcome. What an open distribution buys is narrower and more useful: it buys the possibility that an outside party can check a claim, and it buys the possibility that such a check turns up a defect in the design rather than in the publicity.
+
+The consequence for a closed model is therefore a claim about arguments and not about behaviour. A closed model may be perfectly well behaved. The point is that a safety argument which nobody outside the lab can check is not a safety argument, and that the loop's own safeguards, however well designed, are then unfalsifiable by anyone but their author. That is the whole of the book's claim about scope, and it is why the scope is stated in terms of open models rather than in terms of frontier models, whose training data and training code are not published.
+
+The same limit applies to the opposite mistake. Reading the tables as a scoreboard --- open systems good, closed systems suspect --- misreads it in a way the ledger does not support. The right-hand column of every row is non-empty. A fully open release still leaves a third party unable to check whether the benchmark measures the capability it is said to measure, and the s1 entry, whose model, data and code are all published, records its own headline extrapolation from 50 per cent to 57 per cent on AIME24 as an extrapolation rather than a measurement. Auditability raises the cost of making an unchecked claim. It does not remove the gap between what a claim says and what it establishes.
+
+The s1 entry is the cleanest illustration. Its model, its data and its code are published, so the pipeline can be re-run by anyone with the hardware, and the measured part of the result --- the accuracy at a given thinking budget --- is exactly reproducible. The other two statements are a different kind of claim: the one about a margin over another system is a comparison under a protocol, and the move from 50 per cent to 57 per cent is an extrapolation beyond the budgets that were sampled. Publishing everything makes the first easy to check and leaves the second exactly as checkable as it was, which is to say not at all.
+
+That is the property the safeguards of Part~VI are built to exploit, and the audit trail of Chapter~\ref{ch:37} is the general form of it: a record that a third party can replay. Where the loop is run on a closed model that property is unavailable, and no amount of care in the design of the loop restores it.
+
+\begin{keytakeaways}
+\item A result is checkable through its artefact and checkable through its evaluation, and the two can be published separately.
+\item The openness classes are cumulative: Class III publishes the weights and the documentation, Class II adds the code, Class I adds the data and the intermediate checkpoints.
+\item The mathematical results are the best audited, because correctness is decidable by anyone who holds the discovered object.
+\item The learned-model results depend on something the loop was given at the start: an answer key, demonstrations, a fixed set of preferences.
+\item Openness is a property of a distribution and not of a behaviour. It makes a claim checkable; it certifies nothing.
+\end{keytakeaways}

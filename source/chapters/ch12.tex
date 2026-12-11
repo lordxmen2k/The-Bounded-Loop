@@ -1,0 +1,218 @@
+\chapter{No Free Lunch, and Open-Endedness}
+\label{ch:12}
+
+\section{The Statement}
+\label{sec:12-nfl}
+
+Wolpert and Macready state the result in a form that is about general
+learning and about optimisation at once (*No Free Lunch Theorems for
+Optimization*, *IEEE Transactions on Evolutionary Computation* 1(1),
+67-82, April 1997, DOI 10.1109/4235.585893). Let $\mathcal{F}$ be a set
+of target functions with a probability measure $\mu$ over them, let
+$\mathcal{A}$ be a set of algorithms, and let $I(f; A)$ be the
+performance of algorithm $A$ on target $f$, measured with respect to
+$\mu$. Then:
+
+\begin{enumerate}
+\item For every algorithm $A$ there is a target $f$ such that
+$I(f; A) \le I(f; A')$ for every $A' \in \mathcal{A}$. No algorithm is
+better than all others on all targets.
+\item For every $A$ and every $A'$ there is a target $f$ with
+$I(f; A) \le I(f; A')$. Every algorithm is no better than some other on
+some target.
+\item If $\mu$ is the uniform measure over $\mathcal{F}$, then
+$\int_{\mathcal{F}} I(f; A) \, d\mu(f)$ is the same for every algorithm
+$A$; in particular no algorithm beats uniformly random search on average.
+\end{enumerate}
+
+The three assumptions that carry the generalisation version of the result
+are worth stating, because they are where the price is paid. The set of
+possible target functions $\mathcal{F}$ and the measure $\mu$ over them
+have to be specified; every function in $\mathcal{F}$ has to be given
+the same probability under that measure; and generalisation has to be
+measured with respect to that measure. Drop the first and there is
+nothing to average over; drop the second and the measure is the prior;
+drop the third and the word generalisation has no meaning. The corollary
+that matters here is the one the second assumption forces: a learner that
+improves on average has to be helped by a non-uniform distribution over
+the targets, and that distribution is the prior.
+
+\section{What It Forbids}
+\label{sec:12-forbids}
+
+The theorem forbids a particular kind of claim, and it is worth being
+precise about which kind, because the imprecise version is much stronger
+than the theorem and is often quoted as if it were the theorem itself. The
+forbidden claim is the universal one: that one learner is better than
+another, with no statement of the class of tasks or the distribution over
+tasks in which the comparison holds. For every such claim there is a
+task on which it fails.
+
+What the theorem does not say is that improvement is impossible. It says
+that improvement must be paid for, and the payment comes in one of three
+forms: a prior over the class of targets, a restriction of the target
+class, or the data itself. The theorem is silent about which of these an
+implementer should choose, and it is silent about how large the payment
+is.
+
+The theorem is usually stated twice, once for general learning and once
+for optimisation, and the two statements have different scopes. The
+generalisation version says that a learner cannot be expected to do well on
+a class of functions it has no prior over. The optimisation version says
+that an algorithm cannot be expected to beat its competitors on every
+instance of a class it has not been told about. The practical content of
+both is the same requirement: name the class, and the comparison becomes a
+statement about something.
+
+\section{What It Does Not Forbid}
+\label{sec:12-not-forbid}
+
+Four things the theorem does not say, each of which is regularly said on
+its behalf.
+
+It does not say that no learner can improve. A learner that improves on a
+stated class, or under a stated prior, is exactly what the theorem
+permits.
+
+It does not bear on fixed points at all. The recursion theorem of the
+earlier chapters is a statement about programs, and no amount of
+no-free-lunch removes a fixed point that exists. The two results sit at
+different levels: one is about what a self-referential description can
+be, the other about what a comparison between learners can mean.
+
+It does not say that a self-improvement loop is impossible. It says that
+a claim that the loop improved must name the environment, the objective
+and the data, and that a claim without those has bought nothing.
+
+And it does not impugn the improvements that have actually been measured.
+They were measured against stated tasks, with stated protocols. Stating
+the task distribution is exactly the prior the theorem demands, and the
+record of the field is a record of priors declared, not of free lunches
+taken.
+
+\section{The Prior Problem}
+\label{sec:12-prior}
+
+The corollary that matters for engineering is the one about priors, and
+it deserves to be stated in its own right. Under the uniform measure
+every algorithm has the same average performance, so an average improvement
+is impossible. To improve on average the measure must not be uniform: some
+targets must be more likely than others, and the learner's advantage is
+then exactly the advantage it has on the likely ones. The prior is not a
+nuisance appended to the learning problem; it is the whole of what makes
+the learning problem solvable in general.
+
+This has a consequence for how a loop is described. A loop does not
+improve; it improves on a distribution over tasks, with respect to an
+objective, under a budget. All three are choices, and they are made
+outside the loop, by the people who set it running. Once the choices are
+stated, the no-free-lunch theorem is satisfied rather than evaded: there
+is a prior, and the loop's gains are relative to it.
+
+\section{What the Theorem Leaves to the Designer}
+\label{sec:12-designer}
+
+The theorem constrains the comparison and leaves the engineering entirely
+open. Three choices remain, and they are exactly the three that a loop
+has to declare. The first is the class of targets: which environments, or
+which tasks, the loop is meant to handle. The second is the prior over
+that class: which of them are more likely, and how much more. The third
+is the data: what the loop is allowed to see, and what it is allowed to
+keep.
+
+Each choice buys a different kind of generalisation, and each has a cost
+that is paid somewhere other than in the theorem. A narrow class with a
+sharp prior buys strong performance on the declared tasks and nothing
+outside them. A broad class with a flat prior buys robustness and pays
+for it in search, since the learner must be prepared for targets it will
+never meet. Data buys generalisation on the distribution the data came
+from, and pays for it in the possibility that the distribution has moved
+by the time the claim is made.
+
+The optimiser reading of the theorem says the same three things. The
+optimisation problems on which no algorithm dominates are the ones without
+a specified class of instances; once the instances are specified, good
+algorithms exist, and the work consists in specifying them and in
+measuring honestly against them.
+
+\section{Horizons and Costs}
+\label{sec:12-horizons}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig_nfl.pdf}
+\caption{Search cost against horizon, with the search that does not pay
+marked. The longer the horizon an agent must survive, the larger the
+space it has to search and the more of that search a budget excludes.}
+\label{fig:nfl}
+\end{figure}
+
+The price of the search falls on the horizon. A universal learner has to
+be prepared for environments of any length, and the work of preparing
+grows with the length of the horizon it must survive: the number of
+programs that must be considered, and the time each must be simulated,
+both grow with the horizon. An optimisation asked to work at every
+horizon pays for the longest one it is given, and the price is paid in
+compute rather than in cleverness.
+
+That is why a budget is not an afterthought in a loop. The search that
+does not pay is the part of the space the budget cannot reach, and a loop
+that cannot reach it will spend its budget and report a number that the
+search did not produce. A budget is the statement that the search has a
+price, made explicit.
+
+A loop has the same choice in front of it. The class is the set of
+programs the loop may propose, the prior is the distribution the
+verifier's tests are drawn from, and the data is what the loop may train
+on. A loop that declares none of the three is running the generalisation
+version of the theorem against itself, and the verdict on that run is
+fixed in advance: the improvement is real only on the instances the loop
+happens to have seen.
+
+\section{Open-Endedness Is Engineered}
+\label{sec:12-engineered}
+
+The argument that open-endedness has to be engineered rather than
+stumbled upon is standard in the literature. The verified sources that
+carry it here are Sutton's *The Bitter Lesson*
+(richard-sutton.com/in-the-world/the-bitter-lesson, 13 March 2019),
+which places the binding constraint of an improvement loop in compute and
+in the environment rather than in the sophistication of the system's
+self-description, and the two program-search results of *Nature* 625,
+468-475 (14 December 2023) and *Nature* 648, 312-319 (22 October 2025),
+which are open-endedness inside a stated class with a hard evaluator.
+
+What those results show is narrow, and it is enough. The search that
+worked was not an unbounded search: it was a search over a stated space of
+programs, judged by a fixed evaluator, with a budget, and it produced
+results the hand-written competitors did not have. The engineering is in
+the restriction and in the evaluator, not in the search itself.
+
+Read together with the no-free-lunch statement, this gives the loop its
+three declarations. A loop that reports improvement must state the task
+distribution it improved on, the evaluator that judged it, and the budget
+it spent. Those three are the prior, the verifier and the bound, and a
+loop that omits any one of them is asking a third party to accept a number
+without the means to check it. That is the whole of the book's argument
+about auditability, stated in the vocabulary of the formalism: a claim
+that cannot be checked is not a claim, and the ingredients of checkability
+are exactly these three.
+
+\begin{commonmyths}
+\item ``No free lunch means that no system can improve itself.`` It means
+that no comparison between learners is meaningful without a stated class
+of tasks or a stated prior over them. Improvement inside a stated class is
+what the theorem permits, and it is what the record contains.
+\item ``No free lunch forbids self-improvement.`` It does not. It prices
+the comparison, and a self-improvement loop is priced in exactly the same
+way: by the task distribution, the evaluator and the budget it declares.
+\item ``The fixed points of the recursion theorem are the fixed points of
+the improvement loop.`` They are not. A fixed point of a computable
+self-reference is a statement about programs; the trajectory of an
+improvement loop is a separate object, and the theorem says nothing about
+where it goes.
+\item ``A theorem about optimisation implies that search is useless.`` It
+implies that search is not free, and the two program-search results in
+*Nature* are what a search costs when the evaluator and the budget are
+stated rather than assumed.
+\end{commonmyths}

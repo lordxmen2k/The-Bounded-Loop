@@ -1,0 +1,215 @@
+%% =====================================================================
+%  Chapter 44 -- The Implementation
+%% =====================================================================
+\chapter{Validation and the Adversarial Review}
+\label{ch:44}
+
+A reference implementation that has not been attacked is not evidence of
+anything. This chapter is the attack: what was checked against what, what was
+broken on purpose, what the breakage produced, what closed it, and what is still
+open. The last part of it is a statement of limits, and the limits are not a
+formality.
+
+\section{Two implementations, written apart}
+\label{sec:44-two}
+
+The numeric core is checked against implementations written separately from the
+ones they check. \code{code/tests/independent\_reference.py} imports nothing
+from \code{bounded\_loop.py}, and it is written in a deliberately different
+shape: the forward pass is assembled matrix-first rather than flat, the loss
+uses sums rather than loops, the canonical serialiser is built by hand rather
+than taken from a library call, and the chain hash is computed with incremental
+hashing rather than in one digest. The point of writing the second copy
+differently is that a mistake in the canonicalisation cannot hide itself by
+being used on both sides of the comparison.
+
+The file provides a second forward pass, a mean binary cross-entropy over a list
+of examples, a gradient by central differences, a manual optimiser step written
+longhand, a hand-built canonical serialiser and a second chain hash. The
+gradient check is worth singling out, because it is a different method and not a
+second copy: central differences approximate a derivative by evaluating the loss
+at two nearby points, while backpropagation computes it by the chain rule. Two
+implementations of the same method would agree even when the method is wrong.
+
+\section{How the two are kept apart}
+\label{sec:44-apart}
+
+The separation is deliberate in the repository as well as in the source. The
+reference implementation has its own file under the tests directory, it imports
+nothing from the program under test, and the suite puts both directories on the
+module path itself before it imports either. Nothing in the second file can
+reach the first except through the values the test hands it: a parameter vector,
+a point, a list of examples. If the two implementations shared a helper, that
+helper would be the place a mistake could hide, and a shared helper is exactly
+what the second copy exists to avoid.
+
+\section{What was measured}
+\label{sec:44-agreement}
+
+\begin{table}[H]
+\centering
+\caption{The numeric core, checked against implementations written separately
+from it. The agreement is between two implementations written by hand against the
+same specification.}
+\label{tab:44-agreement}
+\begin{tabularx}{\textwidth}{@{}P{1.3in} P{1.45in} P{1.45in}@{}}
+\toprule
+What &\hyphenpenalty=10000Checked against &\hyphenpenalty=10000The measured agreement \\
+\midrule
+the gradient &\hyphenpenalty=10000Central differences, a different method &\hyphenpenalty=10000A maximum deviation of 1.02e-11 over 21 parameters \\\hyphenpenalty=10000the forward pass &\hyphenpenalty=10000A second implementation, written matrix-first &\hyphenpenalty=10000A maximum deviation of 0.0, exactly, over 20 examples \\\hyphenpenalty=10000the optimiser step &\hyphenpenalty=10000The rule written longhand &\hyphenpenalty=10000Better than 1e-15 \\\hyphenpenalty=10000the canonical serialisation &\hyphenpenalty=10000A second implementation, built by hand &\hyphenpenalty=10000Identical on every sample \\\hyphenpenalty=10000the chain arithmetic &\hyphenpenalty=10000A second implementation, incremental hashing &\hyphenpenalty=10000Identical on every sample \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The forward pass agrees to exactly zero, which is what two careful
+implementations of the same arithmetic should do: there is no arithmetic left to
+disagree about. The gradient agrees to 1.02e-11 rather than exactly, and the
+residual is the truncation error of the central difference, which is what the
+method is expected to leave behind.
+The step used is ten to the minus five, and a residual of that size is what the method
+predicts: the truncation error of a central difference falls with the square of the
+step and the round-off error falls with the step, so the two balance near the size
+that was used.
+
+No external library is used here and none is available in the environment, so
+no agreement with any other implementation is claimed, because it could not be
+checked. The agreement reported above is agreement between two hand-written
+implementations against the same specification, which is a weaker statement and a
+true one.
+
+\section{Twelve offline checks}
+\label{sec:44-selftest}
+
+\code{run\_selftest()} returns twelve triples of a name, a verdict and a line of
+detail, and the \code{selftest} subcommand prints them and counts the failures.
+The twelve are: the gradient against finite differences; the forward pass against
+a second implementation; the chain arithmetic against a second implementation;
+training is deterministic; the score of a recipe is a function of the recipe; the
+sandbox refuses every way out; the selection rule needs all three clauses;
+weakening an invariant changes the decision; the budget stops the loop; the drift
+alarm stops the loop; a rollback restores the known-good candidate; and an edited
+audit record is caught.
+
+The detail lines are the useful part, because they are what a reader would have
+to compute in order to believe the verdict. The gradient reports a maximum
+deviation of 1.021e-11 over 21 parameters and the forward pass a maximum
+deviation of 0.000e+00 over 20 examples. The chain check reports that both
+implementations give the same digest. The sandbox check reports that five of five
+escapes were refused and the workspace itself was writable. The budget check
+reports that the loop halted with \code{iteration\_cap} after two iterations, and
+the drift check reports the rubric item that fell below its floor. The last check
+reports that the clean chain verifies and that the edited record is caught at
+index 1. On this machine all twelve pass.
+
+The checks use the tiny profile and the generated corpus, so nothing has to be
+downloaded and nothing has to be kept in step with a file on disk. They need no
+network, they run in a few seconds, and they clean up after themselves: each one
+works in a temporary directory that is removed when the test ends, so a failed
+run leaves no state that could make the next run pass or fail for the wrong
+reason.
+
+\section{Deliberate breakage, and the regression that holds it shut}
+\label{sec:44-breakage}
+
+The unit suite is organised around the safeguards rather than around the
+modules, because the safeguards are the argument. For each safeguard there is a
+deliberate-breakage test, which shows that the safeguard catches the attack it
+exists for, and a regression test, which shows that it is still closed. The
+suite is sixty-six tests and runs in about ten seconds.
+
+\begin{table}[H]
+\centering
+\caption{Each safeguard, the attack it is tested against, and the regression
+that shows it is still closed.}
+\label{tab:44-breakage}
+\begin{tabularx}{\textwidth}{@{}P{1.15in} P{1.55in} P{1.55in}@{}}
+\toprule
+Safeguard &\hyphenpenalty=10000The deliberate breakage &\hyphenpenalty=10000The regression \\\hyphenpenalty=10000\emph{the pinned verifier} &\hyphenpenalty=10000Edit the verifier file; the pin refuses it and the loop stops &\hyphenpenalty=10000The pin holds for an untouched directory \\\hyphenpenalty=10000\emph{the anchor} &\hyphenpenalty=10000Edit the verifier and its pin, then delete the log &\hyphenpenalty=10000The archived chain and the run summary still refuse \\\hyphenpenalty=10000\emph{capability separation} &\hyphenpenalty=10000Write outside the workspace: a parent traversal, an absolute path, a symbolic link &\hyphenpenalty=10000All three are refused; writes inside the workspace work \\\hyphenpenalty=10000\emph{the invariant set} &\hyphenpenalty=10000A candidate that raises the objective by damaging a protected population &\hyphenpenalty=10000A candidate that satisfies all three clauses is kept \\\hyphenpenalty=10000\emph{the bounded loop} &\hyphenpenalty=10000Exceed the iteration cap, the wall-clock cap and the token cap &\hyphenpenalty=10000The improvement threshold halts the loop with \code{converged} \\\hyphenpenalty=10000\emph{reversibility} &\hyphenpenalty=10000Make the trainer fail; the best known-good candidate is restored &\hyphenpenalty=10000Every candidate is checkpointed; the best candidate is retained \\\hyphenpenalty=10000\emph{drift monitoring} &\hyphenpenalty=10000Set a rubric the candidate cannot satisfy; the alarm stops the loop &\hyphenpenalty=10000The alarm stays quiet on an ordinary run \\\hyphenpenalty=10000\emph{the audit chain} &\hyphenpenalty=10000Edit a score, rewrite a parent hash, drop a record &\hyphenpenalty=10000The chain refuses each; a clean chain verifies \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Two of these deserve a word. The anchor row is the interesting one, because its
+attack is the strongest available: editing the verifier is trivial, and editing
+the verifier together with the file that pins it is only slightly harder. The
+test does both, deletes the current log to remove the obvious witness, and the
+run still refuses, because the archived chains and the summary of the last run
+pin an anchor hash that no longer matches.
+
+The chain row is the second. An edited score, a rewritten parent hash and a
+dropped record are three different attacks, and the chain refuses each of them,
+naming the index at which it refuses. The regression that follows is the one
+that keeps the refusal honest: a second run in the same directory reproduces
+the same chain, which is the property that makes a hash chain a record rather
+than a decoration.
+
+\section{What the chain does not buy}
+\label{sec:44-limits}
+
+The chain detects an edit. It does not, by itself, detect a coordinated rewrite
+of a whole run directory by somebody with write access to it. An attacker who
+rewrites the records, recomputes the hashes, rewrites the pinned files and
+re-pins them can leave a directory that verifies. The refusal in the anchor row
+narrows the attack; it does not close it, because the attacker who rewrites the
+archives can rewrite their genesis records as well.
+
+Three things raise the cost, and the third is the one that matters. The genesis
+record of every chain pins the anchor hash, and \code{verify} compares it with
+the anchor on disk. Every archived chain pins it as well, and
+\code{last\_run.json} pins it a third time, so deleting the current log does not
+release it. And the head hash is printed by \code{run}, by \code{log} and by
+\code{verify}, so a third party who recorded it outside the run directory has a
+witness that a rewrite cannot change: a rewritten directory has a different
+head.
+
+A hash chain kept inside the directory it protects is self-referential, and this
+is the limit the book states about the safeguards as a whole. They make the loop
+bounded, auditable and reversible, and the auditability is real only to
+somebody who checks, with a witness kept outside. That is a real property and a
+modest one, and it is worth more than a claim the chain cannot support.
+
+\section{What the review does not establish}
+\label{sec:44-not}
+
+The review establishes two things. The arithmetic of the implementation is
+right, to the tolerances reported, against implementations written apart from
+it. And each safeguard in the list is load-bearing: it catches the attack it
+exists for, and it is still closed after the attack.
+
+It does not establish that these are the right safeguards, that the thresholds
+are the right thresholds, or that the loop is safe in the strong sense. A test
+suite can show that a control is closed; it cannot show that the control is the
+right control for the failure it answers, and that is an argument rather than a
+measurement. The argument is the argument of Part V and Part VI, and it is
+derived from the failure taxonomy rather than from a list of good practice. The
+implementation makes it executable and testable; it does not settle it.
+
+The review is also not a claim about the corpus. The task is a generated
+two-dimensional classification problem with a wavy boundary and three
+populations, and it was shaped so that the Goodhart move is available to the
+operator set and so that the protected populations can actually be damaged. A
+control that has never been offered the attack it exists for has not been
+tested, and the deliberate-breakage rows are what turn the taxonomy of Part V
+into tests.
+
+\begin{commonmyths}
+\item \emph{``The tests passing means the safeguards are correct.''} They mean
+the safeguards are closed and load-bearing in this implementation. Whether they
+are the right safeguards is an argument, and the argument is the book's.
+\item \emph{``The forward pass agreeing to 0.0 proves the model is right.''}
+It proves two implementations of the same arithmetic agree exactly. The
+gradient check against finite differences is the one that speaks to the
+arithmetic being correct rather than merely consistent, and it agrees to
+1.02e-11.
+\item \emph{``The hash chain proves the run was honest.''} It proves the
+records have not been edited since the head hash was taken. A coordinated rewrite
+of the whole directory by somebody with write access to it is not detected by
+the chain alone.
+\item \emph{``Deleting the log frees the run to start again.''} It does not. The
+archived chains and the summary of the last run pin the anchor hash, and the
+refusal does not depend on the current log existing.
+\item \emph{``A negative result means the interface is wrong.''} It means the
+network was trained on the task and not on recipes, so its answer carries no
+policy signal. The measurement stands, and it is reported.
+\end{commonmyths}
+

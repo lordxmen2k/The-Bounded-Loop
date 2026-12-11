@@ -1,0 +1,205 @@
+%% =====================================================================
+%  Chapter 43 -- The Implementation
+%% =====================================================================
+\chapter{The Command Line and the API}
+\label{ch:43}
+
+The program is a library that happens to have a command line, and the command
+line is not a convenience added on top: it is the audit interface. A loop that
+can only be run by one person at one terminal is a loop nobody else can check, and
+the whole claim of Part VI is about arguments that somebody who was not there can
+examine. So the subcommands, the exit codes and the shape of the failures are
+part of the design rather than a wrapper round it.
+
+\section{The subcommands}
+\label{sec:43-commands}
+
+There are six, and \code{build\_parser} declares them. The first three make a run
+and read it back; the last two check the program itself.
+
+\code{init} lays out a run directory, pins it and trains the genesis candidate.
+It takes the corpus seed, the corpus profile and the four budget caps, and each
+of them has a default: the seed is 20260911, the profile is \code{standard}, and
+the standard budget is sixteen iterations, 120 seconds, 400,000 tokens and an
+improvement threshold of 0.0015. The \code{tiny} profile keeps the same shape with
+a smaller corpus and a budget of six iterations, sixty seconds and 40,000
+tokens, and it is the profile the tests use.
+
+\code{run} starts the loop. \code{--operator} chooses between the three operator
+policies measured in \ref{ch:41}, and \code{--max\_iterations} overrides the
+iteration cap for the length of that one run without changing the pinned budget.
+\code{log} prints the audit trail, one line per record, with the reasons under
+each rejection and the head hash at the end; with \code{--json} it prints the
+records themselves, which is what a third party wants to parse rather than read.
+\code{verify} is the gate: it replays the trail and reports. \code{selftest} runs
+the twelve offline checks of \ref{ch:44}, and \code{demo} runs a standard run and
+then breaks each safeguard on purpose.
+
+The invocations are one line each, and the whole set is:
+\code{python3 bounded\_loop.py init DIR --seed 20260911 --profile standard}
+\code{--iterations 16 --wall-seconds 120 --tokens 400000 --min-improvement 0.0015},
+\code{python3 bounded\_loop.py run DIR --operator mixed --max\_iterations 16},
+\code{python3 bounded\_loop.py log DIR --json},
+\code{python3 bounded\_loop.py verify DIR --json},
+\code{python3 bounded\_loop.py selftest} and \code{python3 bounded\_loop.py demo}.
+
+\begin{table}[H]
+\centering
+\caption{The six subcommands, what each one does, and what it leaves behind.}
+\label{tab:43-commands}
+\begin{tabularx}{\textwidth}{@{}P{0.7in} P{1.75in} P{1.75in}@{}}
+\toprule
+Command &\hyphenpenalty=10000What it does &\hyphenpenalty=10000What it leaves behind \\
+\midrule
+\code{init} &\hyphenpenalty=10000Lays out a run directory and pins it &\hyphenpenalty=10000The verifier, the anchor, the budget, the rubric, the reference and the workspace \\\hyphenpenalty=10000\code{run} &\hyphenpenalty=10000Runs the loop under a policy &\hyphenpenalty=10000The chain, the checkpoints and the summary of the run \\\hyphenpenalty=10000\code{log} &\hyphenpenalty=10000Prints the audit trail &\hyphenpenalty=10000Nothing; it only reads \\\hyphenpenalty=10000\code{verify} &\hyphenpenalty=10000Replays the trail and checks the anchor &\hyphenpenalty=10000Nothing; it never repairs \\\hyphenpenalty=10000\code{selftest} &\hyphenpenalty=10000Runs the twelve offline checks &\hyphenpenalty=10000Nothing \\\hyphenpenalty=10000\code{demo} &\hyphenpenalty=10000Runs, then breaks each safeguard on purpose &\hyphenpenalty=10000Nothing outside a temporary directory \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{The exit-code discipline}
+\label{sec:43-exit}
+
+Zero when the command succeeded and non-zero when it did not, and the codes are
+distinguishable. A failure of the program itself is 1. A command line the parser
+cannot make sense of is 2. An interrupt is 130, the conventional code for a
+process stopped by the operator. A closed pipe is 0, because a pipe that the
+reader has gone away from is not a failure of the program.
+
+The measured case is the ordinary one. Running the loop against a directory that
+was never initialised prints one line on standard error and exits 1: the line is
+\code{ERROR not an initialised run directory:} followed by the path, and nothing
+else follows it. The exit code of 2 belongs to the parser, which refuses an
+argument it cannot make sense of before any of the program runs.
+
+\section{One line, and never a traceback}
+\label{sec:43-errors}
+
+Two mechanisms produce that discipline. The first is \code{SingleLineParser}, a
+subclass of \code{argparse.ArgumentParser} whose \code{error} method writes one
+line beginning \code{ERROR} and exits 2, in place of the parser's own message
+with its usage text and its two lines. The second is \code{main}, which catches
+\code{BoundedLoopError} and writes the message, catches \code{KeyboardInterrupt}
+and writes \code{interrupted}, catches \code{BrokenPipeError} and returns zero,
+and then catches the general \code{Exception} and writes the type name and the
+message.
+
+That last clause is the one that makes the promise hold. An error the author did
+not anticipate --- a malformed file in an unexpected place, a division that
+produces an infinity --- is still one line and still a non-zero exit, because the
+catch-all is there. The demonstration checks this directly: it runs a command that
+must fail, captures the error text, and reports the exit code and the number of
+lines in the message.
+
+The reason is worth stating, because it is a question of audience rather than of
+taste. A traceback is a message for the author, addressed to whoever has to
+repair the program. The reader of an audit trail wants to know whether the run
+succeeded, and the person watching a terminal wants one line they can read and
+act on. A failure that prints four hundred lines of stack frames is a failure the
+reader has learned to ignore, and an audit trail that ignores the failures is not
+an audit trail.
+
+\section{The programmatic surface}
+\label{sec:43-api}
+
+The module is importable, and the functions are the API. The ones a caller needs
+are few: \code{init\_run\_directory} to create a run, \code{BoundedLoop(run\_dir,
+policy=...).run()} to run one, \code{selection\_rule} to ask whether a candidate
+may replace an incumbent, \code{build\_invariants} and \code{build\_heldout\_checks}
+to turn a verifier specification into running checks, \code{verify\_anchor} and
+\code{verify\_chain} to check that nothing moved, and \code{canonical\_json},
+\code{sha256\_file} and \code{chain\_hash} to reproduce the arithmetic that the
+chain is built from. The training and evaluation functions are public as well, so
+that a candidate can be scored without the loop: \code{train\_model},
+\code{evaluate\_model}, \code{objective\_of} and \code{metrics\_for}.
+
+The failures are public too, and they share one base class. \code{BoundedLoopError}
+is the base; \code{SandboxViolation}, \code{AnchorMismatch},
+\code{ChainVerificationError} and \code{NotInitialised} are its four subclasses.
+A caller that catches the base catches every failure the program reports
+deliberately, and the error text says what went wrong without saying where in the
+code it went wrong, which is the author's business and not the caller's.
+
+The most important call is \code{verify}, because it is the one a third party
+makes. It reads the run directory and says whether the trail holds together: the
+anchor and each of its entries, every chain in the directory including the
+archived ones, whether the anchor hash in the genesis record agrees with the
+anchor on disk, and whether the committed state in the workspace is the last
+candidate that was accepted. It prints \code{RESULT: VERIFIED} or
+\code{RESULT: BROKEN} with the list of problems, and it never repairs anything.
+A repair tool that a third party runs would be a tool that changes the evidence
+it is supposed to be reading.
+
+\section{What a third party runs}
+\label{sec:43-third-party}
+
+A third party who has been given a run directory has three commands to run and
+one value to compare. First \code{verify DIR}: it reads the anchor and every
+chain in the directory, the archived ones included, and prints either
+\code{RESULT: VERIFIED} or \code{RESULT: BROKEN} with the list of problems. If
+the result is broken, the directory is not evidence of anything and should not
+be read further. Second \code{log DIR --json}: it prints the records, and the
+third party can parse them, recompute the chain from the canonical form, and
+check that the records say what the decisions were. Third, the head hash, which
+\code{verify} and \code{log} both print and which is the one value that has to
+be compared with a copy kept outside the directory. \ref{ch:44} returns to what
+that comparison buys and what it does not.
+
+The order matters, and it is the order of trust. The anchor is checked first,
+because a chain that verifies under a verifier that has moved is not evidence.
+The chain is checked second, because a chain that does not verify is not a
+history. The head hash is compared last, because it is the only one of the
+three that the directory cannot supply by itself.
+
+The output of \code{init} is itself a small report: the path, the seed, the
+profile, the size of the corpus, the objective of the genesis candidate, the
+budget in full, the list of pinned artefacts, and the command to run next. A
+reader who holds both the transcript of the session and the directory can check
+that the two agree, which is a small check that catches a great deal.
+
+\section{Reproducibility, and the one thing not in the hash}
+\label{sec:43-reproducible}
+
+A run is reproducible from the command line, and the reproducibility is exact.
+The same seed and the same profile produce the same chain, hash for hash, and
+the suite tests this twice: once by running the loop twice in the same
+directory and once by running it in two directories and comparing the chains.
+Nothing in the hashed payload depends on the clock. The elapsed time is measured
+and reported, but it is not part of any record that is hashed, because a run that
+recorded real timestamps could not be replayed to the same hash.
+
+Each run also starts from the genesis candidate rather than from wherever the
+last run stopped, and that is what makes a second run in the same directory
+reproduce the first. The previous chain is moved into the archive untouched.
+Nothing is rewritten and nothing is deleted, and the archive is part of what
+\code{verify} reads, so the history of a directory is the set of chains in it
+and not merely the last one.
+
+\section{What the command line is for}
+\label{sec:43-purpose}
+
+The three uses are the three that matter for this book. The first is reproduction:
+the same seed and the same profile give the same run, and the chain that comes
+out is the same chain, hash for hash. The second is inspection: \code{log} and
+\code{verify} let somebody who did not run the loop read what it did and check
+that the record is intact. The third is falsification: \code{selftest} and
+\code{demo} exist so that the safeguards can be attacked, and so that the
+attacks and the repairs are in the repository where the next reader can find
+them.
+
+\begin{keytakeaways}
+\item Six subcommands: \code{init}, \code{run}, \code{log}, \code{verify},
+\code{selftest} and \code{demo}, and every one of them is a line or two of
+invocation with no installation step and no network.
+\item The exit code is zero on success, 1 on a failure of the program, 2 on a bad
+command line and 130 on an interrupt, and a failure is always one line beginning
+\code{ERROR}.
+\item There is never a traceback, and the catch-all in \code{main} is what
+guarantees it for errors the author did not anticipate. A traceback is a message
+for the author and not for the reader of an audit trail.
+\item The module is importable and the failure hierarchy has one base class,
+\code{BoundedLoopError}, so that a caller catches every deliberate failure in one
+place.
+\item \code{verify} is the gate a third party runs. It reports and it never
+repairs, because a repair tool would change the evidence it is reading.
+\end{keytakeaways}
+

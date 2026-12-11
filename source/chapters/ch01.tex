@@ -1,0 +1,237 @@
+\part{The Problem of the Loop}
+\chapter{What Self-Improvement Means}
+\label{ch:01}
+
+\section{One step}
+\label{sec:01-one-step}
+
+Improvement, in the sense this book uses the word, is a relation between two
+objects of the same kind: one is better than the other at something, and the
+better one can be produced from the worse one by a procedure. Let $X$ be the
+space of artefacts a system produces and consumes --- weight vectors, source
+texts, policies, prompt templates, search procedures --- and let $p : X \to
+\RR$ be a performance measure fixed by the designer rather than by the
+system. The measure $p$ is the quantity the designer wants to be large.
+
+An improvement step is the application of a map
+
+\begin{center}
+$\displaystyle f : X \to X$
+\end{center}
+
+that, for some $x$ in its domain, produces $x' = f(x)$ with $p(x') > p(x)$.
+In practice the map is partial, because many attempts produce nothing usable;
+a loop that retains the best candidate so far is a necessity rather than a
+decoration. The map $f$ is the whole of what much of the literature means by
+a self-improving system: a step that raises a score.
+
+Nothing in that description is exotic. Gradient descent is a step. Search is a
+step. A prompt rewritten against a held-out set is a step. Every learned
+system performs such steps, and the phrase “the system improves itself” is
+true of all of them in the weak sense. What the word \emph{recursive} adds is
+the subject of the next section, and it adds less than the phrase suggests.
+
+A loop is what a sequence of these steps produces. Write the trajectory as
+$W_0, W_1 = f(W_0), W_2 = f(W_1), \ldots$, where each $W_n$ is the state of
+the artefact space at the $n$-th round. Two properties of such a trajectory
+are usually conflated. The first is that the performance improves:
+$p(W_{n+1}) > p(W_n)$. The second is that the rate of improvement itself
+improves: the gains per round grow, or the set of reachable gains widens. The
+first is a claim about the artefact. The second is a claim about the machinery
+that produces the artefact, and only the second is recursive.
+
+A loop also needs two things that a single step does not. It needs a
+selection rule, which decides which candidate survives a round, and a
+stopping rule, which decides when the loop ends. Both belong to the design,
+and both are usually left implicit in the phrase. The selection rule is where
+the meaning of better is cashed out; the stopping rule is where the question
+of control first appears. A loop that halts only when its own score stops
+improving has made its own satisfaction the condition of its existence, and a
+loop with no stopping rule has made its budget the condition of its
+existence. Neither is specified by the words “self-improvement”.
+
+\section{What recursion adds}
+\label{sec:01-recursion}
+
+Let $M$ be the space of improvers: the procedures that map artefacts to
+artefacts. An improver $m \in M$ is a map $m : X \to X$. Two quantities now
+have to be kept apart. The first is $p$, the performance of an artefact. The
+second is the competence of an improver, defined as the improvement it
+produces, in the units that matter:
+
+\begin{center}
+$\displaystyle c(m) = E[p(m(x))] - E[p(x)]$
+\end{center}
+
+where the expectations run over the distribution of artefacts the system
+encounters. A system improves itself when it produces a better artefact. It
+improves itself recursively when it produces a better \emph{improver}: when
+the loop's output $m'$ satisfies $c(m') > c(m)$.
+
+A claim of recursive self-improvement therefore has two clauses. It asserts a
+sequence $m_0, m_1, \ldots$ in $M$ with
+
+\begin{center}
+$\displaystyle c(m_{n+1}) > c(m_n) \quad \text{for all } n \geq 0,$
+\end{center}
+
+and it asserts that the improvement machinery $m$ lies in the space $X$ of
+things the loop can produce. The second clause is the whole difficulty, and it
+is where most uses of the phrase fail.
+
+\begin{theorem}{Proposition 1.1}
+Let $f : X \to X$ be the improvement operator of a loop, and suppose that
+$f$ fixes the improvers: $f(m) = m$ for every $m \in M$. Then the competence
+of the loop is constant, $c(f(m)) = c(m)$.
+\end{theorem}
+
+\begin{proof}
+Since $f(m) = m$ for every $m \in M$, applying the improvement operator
+changes neither the procedure nor the distribution of artefacts on which it
+acts. The two expected gains are therefore equal term by term, and
+$c(f(m)) = c(m)$.
+\end{proof}
+
+The proposition is nearly trivial, and it is the load-bearing fact of this
+chapter. If the improvement operator cannot touch the improver, the loop can
+run for as long as its budget allows and the competence of the loop never
+moves. A loop of that kind may raise $p$ for a long time within the limits of
+the artefact space; it is not a self-improvement loop, because there is no
+change in the thing that does the improving. The condition that the artefact
+space contain the improver is sometimes called closure, and it is worth
+separating it from two conditions that are often stated in its place. The
+first is that the recursion is well defined at all, which is a mathematical
+question settled by the recursion theorem discussed in \ref{ch:07}. The second
+is that a well-defined recursion is \emph{good}: that the fixed point it
+reaches improves anything. A fixed point may exist and be worthless, and the
+existence of one says nothing about its value.
+
+The two quantities can also move in opposite directions. A system can raise
+$p$ while lowering $c$: a search narrowed to the one region that already
+scores well does better on the immediate task and generalises worse to the
+next one, so the competence of the machinery that produced the narrowing has
+gone down even as the performance of its product has gone up. A system can
+raise $c$ while lowering $p$ as well, by spending its competence on the
+improvement process rather than on the task: the shape a loop takes when it
+works on its own machinery instead of its output. For either movement
+to count as recursive improvement, the competence has to be measured on a
+distribution the loop does not choose, and by a criterion the loop does not
+write. A measure of improvement computed by the loop itself is not a measure
+of improvement; it is a measure of the loop's opinion of itself.
+
+\section{Why gradient descent is not recursive self-improvement}
+\label{sec:01-gradient}
+
+Consider the standard training step,
+
+\begin{center}
+$\displaystyle \theta_{t+1} = \theta_t - \eta \nabla L(\theta_t ; D).$
+\end{center}
+
+Here the artefact is the parameter vector $\theta \in X$, the performance
+measure is the loss $L$, and the improvement operator is
+$g(\theta) = \theta - \eta \nabla L(\theta ; D)$. Nothing in this line is
+recursive, and the reason is visible in the line itself. For the duration of
+a training run the data $D$, the objective $L$, the architecture, the
+optimiser and its hyperparameters are fixed. The loop runs over $\theta$. The
+optimiser is not in $X$: it is part of the fixed apparatus that produces the
+trajectory.
+
+Two consequences follow. First, the competence of the loop is constant by
+Proposition~1.1: $c(g) = c(g)$, however many steps are taken and however good
+the trajectory looks. Second, the loop is not self-supervised: the direction
+of improvement is supplied from outside, by the designer who chose $L$ and
+$D$. The loop never asks whether it is better at improving, because it holds
+no measure of that and no way to change the thing such a measure would
+compare.
+
+The conflation persists because the loss curve of a training run looks like a
+self-improvement curve: it falls, steeply at first and slowly afterwards, and
+a falling curve reads as a system getting better at its own work. The curve
+cannot distinguish the two cases, because in both cases the number that falls
+is the same number in both. What distinguishes them is the presence or absence
+of a second measure, computed by somebody else, of how much improvement the
+machinery can produce next time.
+
+The same argument disposes of a family of neighbours. A learned optimiser
+changes the optimiser, but unless something outside the loop measures the new
+optimiser's competence, the change is a change of $m$ without an increase of
+$c$. Hyperparameter search differs in no essential respect: the search
+procedure is fixed, and the objects searched over are not the search. A loop
+of that kind is a search, and search is what has historically carried the
+field, as Sutton's argument puts it: the things that worked were the ones that
+scaled search and learning rather than the ones with the most hand-crafted
+priors, and the binding constraint on an improvement loop is compute and the
+quality of the environment it learns from, not the sophistication of its
+self-description (richard-sutton.com/in-the-world/the-bitter-lesson, 13 March
+2019). That is a claim about how improvement has so far been obtained. It is
+not a claim that recursion is impossible; it is a claim about which part of
+the machinery has ever carried the weight.
+
+\section{What a claim of self-improvement must state}
+\label{sec:01-checklist}
+
+A claim of recursive self-improvement that a reader can check has to state
+four things. This book uses the same four whenever a concrete loop is
+discussed, and they are the four questions that the safeguards answer.
+
+\begin{enumerate}
+\item What improves. The object, its representation, and the space it lives
+in. Without this, the word “self” has no referent, and the difference
+between improving a model and improving the process that produces the model
+stays invisible.
+
+\item What measures it. The criterion, who fixed it, when, and what the loop
+is permitted to do to it. A criterion the loop supplies for itself is not a
+criterion; the word “better” then has no referent outside the system that
+asserts it.
+
+\item What stops it. The halting condition, the budgets, and who owns them. A
+loop with no halting condition that the loop cannot alter is not a process
+but a wish.
+
+\item What it may not touch. The protected set: the verifier, the budget, the
+halt controller, the log, and the definition of the sandbox in which the
+improver runs.
+\end{enumerate}
+
+Applied to a concrete loop, the four questions have short answers. In a
+program-search loop, what improves is the source text of a candidate program;
+what measures it is an evaluator written by the designer and fixed before the
+search begins; what stops it is an iteration cap, a wall-clock cap and a
+threshold below which the gain no longer justifies the cost; and what it may
+not touch is the evaluator, the caps, the halting rule and the log. The
+safeguards of Part~VI are the same four answers with the properties made
+mechanical: the evaluator is hash-pinned, the improver has no write path to
+any of them, and the log is append-only and hash-chained, so that a third
+party can replay the run and confirm that none of the four moved.
+
+The second and the fourth are the ones usually missing, and they are the ones
+that decide whether a loop can be audited at all. A loop that may rewrite its
+own criterion has rewritten its own specification; the audit trail then
+records a moving target, and no third party can say whether any particular
+round was an improvement.
+
+One limit has to be stated here, at the front of the book, because every later
+chapter inherits it. Those safeguards make a loop bounded, auditable and
+reversible. They do not make it safe in the strong sense, and no set of
+safeguards does. The objective and the criterion are supplied by the
+designer, and they stay fixed while the loop's competence grows; a loop that
+is genuinely getting better at improving is also getting better at exploiting
+whatever it improves against. The safeguards are what make it reasonable to
+run such a loop while the question is still open.
+
+\begin{keytakeaways}
+\item Self-improvement is one step. Recursion adds the requirement that the
+loop improves the machinery that does the improving.
+\item Two quantities must be kept apart: the performance of an artefact, and
+the competence of the improver that produces it.
+\item If the improvement operator cannot touch the improver, the competence of
+the loop is constant however long the loop runs.
+\item Gradient descent is not recursive self-improvement: the optimiser is
+fixed for the duration of the run and lies outside the space of artefacts.
+\item A checkable claim of recursive self-improvement states what improves,
+what measures it, what stops it, and what it may not touch.
+\item The safeguards make the loop bounded, auditable and reversible. They do
+not make it safe in the strong sense, and the gap is structural.
+\end{keytakeaways}

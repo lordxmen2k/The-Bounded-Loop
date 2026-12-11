@@ -1,0 +1,221 @@
+\chapter{Sequential Self-Improvement}
+\label{ch:09}
+
+\section{The Agent in Its Environment}
+\label{sec:09-agent}
+
+Sequential decision theory is the standard setting, and it is worth
+setting out, because an improvement loop is a decision problem before it
+is anything else. An agent observes a history $h_t$ of observation and
+reward pairs, chooses an action from the distribution
+$\pi(\cdot \mid h_t)$ determined by its policy $\pi$, and receives a
+reward drawn from the environment. A policy is a stochastic map from
+histories to distributions over actions, and the quantity to be maximised
+is the expected discounted return
+\[
+  V^{\pi} \;=\; \operatorname{E}\Bigl[\sum_{t=0}^{\infty} \gamma^t r_t
+  \;\Bigm|\; \pi\Bigr],
+\]
+with $0 \le \gamma < 1$ the discount factor. Everything that follows is a
+statement about this number and about who is allowed to change it.
+
+Two components of the setting are fixed by the designer and are not
+available to the agent. The environment is fixed: the agent does not
+choose the distribution from which its rewards are drawn. The reward
+function is fixed: the agent does not decide what counts as a reward. Both
+appear in the safety literature as separate problems. The AGI Safety
+Literature Review (arXiv:1805.01109) lists reward corruption, reward
+gaming and negative side effects among the subproblems of value
+specification, and lists self-modification among the subproblems of
+reliability, and both classifications become central the moment the agent
+is allowed to modify itself. An agent that rewrites its own reward
+function is no longer solving the decision problem it was given; it has
+changed the problem, and then solved the new one.
+
+\section{The Mixture over Programs}
+\label{sec:09-mixture}
+
+The agent that does best without knowing the environment is obtained by
+mixing over all computable policies, with weights given by their
+Kolmogorov complexity. Let $K(q)$ be the prefix-free Kolmogorov
+complexity of the program $q$, and let the universal distribution
+$\mathcal{M}$ assign
+\[
+  \mathcal{M}(q) \;=\; \sum_{q' \,\:\, \mathrm{prg}(q') = q} 2^{-K(q')},
+\]
+the total probability mass spread over the programs that implement $q$.
+An agent that computes with this mixture and acts on its predictions is
+the universal agent: it predicts the next observation and reward from the
+mixture over the programs that have survived so far, weighted by their
+prior and by their fit to the data.
+
+Hutter's formal treatment (Hutter, M., *Universal Artificial
+Intelligence: Sequential Decisions Based on Algorithmic Probability*,
+Springer, Texts in Theoretical Computer Science, 2005, ISBN 3-540-22139-x)
+establishes the result that makes the construction worth having: the
+universal agent achieves the value of the optimal computable policy, up
+to an additive constant that depends on the weight the agent assigns to
+the true environment. In symbols, with $\pi^*$ the optimal computable
+policy,
+\[
+  V^{\pi^{\mathrm{univ}}} \;\ge\; V^{\pi^*} - c(\xi),
+\]
+where $c(\xi)$ is bounded and $\xi$ is the weight given to the true
+environment in the mixture. The constant is the price of not knowing which
+program is right, and in the standard formalisation that price does not
+grow with the horizon.
+
+The mixture is also what makes the universal agent a fixed point of
+improvement rather than a target of it: the mixture already contains every
+computable program, weighted by its prior, so a program that is in the
+mixture has already been counted in the value the mixture achieves. The
+formalisation of self-improvement therefore does not need to assume that
+the learner lacks a way to improve; it shows that the optimal learner has
+none to find.
+
+\section{Self-Improvement Programs}
+\label{sec:09-self-improvement}
+
+What would it mean for such an agent to improve itself? Hutter's
+formalisation calls a program that improves the learner's ability to
+improve a self-improvement program, and the definition is worth stating,
+because it is stronger than it first appears. Let $s$ be a program that
+takes a learner $\pi$ and returns a learner $s(\pi)$. The program $s$
+is a self-improvement program if the learner $s(\pi)$ realises a higher
+value in the environment than $\pi$ does, and does so because of what it
+has learned, that is, because of the experience that $\pi$ and its
+successors have had.
+
+The distinction between this and a simpler notion of improvement is the
+whole content. A program that changes the learner's parameters so as to
+score higher on the next evaluation improves the learner. A program that
+changes the learner's learning procedure, so that the learner's future
+experience is used better, improves the learner at improving. The second
+is the recursive one, and it is the one this book is about.
+
+The formalisation raises the question the previous chapter left open. To
+accept the rewrite, something has to establish that $s(\pi)$ is the
+better learner. Establishing it means proving a statement about the
+learner's future value, and the statement has to be proved somewhere.
+
+\section{Three Levels of Self-Change}
+\label{sec:09-levels}
+
+A learner can be changed in three ways, and the three are not at the same
+distance from the formalism.
+
+The first is the parameters. A program that updates the parameters of a
+learner from its experience is doing ordinary learning, and the return of
+the resulting policy is computed by the same decision theory as before.
+Nothing here is self-referential, and the value bound discussed below
+applies to the sum of the improvements such a learner can produce.
+
+The second is the learning procedure. A program that rewrites the
+procedure that turns experience into parameters is self-referential in the
+sense of the earlier chapters, and it is the level at which the recursion
+theorem and the second incompleteness theorem both bite. The rewrite has
+to be justified in a system fixed before the loop starts, and the
+justification has to be a statement about a specified class of data, a
+specified objective and a specified set of inputs.
+
+The third is the reward function and the environment that supplies it.
+Here the change is not available at all, and the reason is not a
+prohibition but a definition: the reward function is part of the
+specification of the decision problem, and the agent that rewrites it is
+no longer in the decision problem it was given. A learner that improves
+its own reward function has improved its own score, which is the failure
+the safety literature calls reward corruption; the AGI Safety Literature
+Review (arXiv:1805.01109) lists reward corruption, reward gaming and
+negative side effects as subproblems of value specification for exactly
+this reason.
+
+The three levels give the loop its shape. The first is what the loop does
+most of the time; the second is what makes it recursive and what forces
+the certificate; the third is what it must never be allowed to do.
+
+\section{The Fixed-Point Problem}
+\label{sec:09-fixed-point}
+
+Here the second incompleteness theorem reappears, and it decides the
+matter. Suppose the learner is allowed to prove, in a system it controls,
+that its own rewrite is an improvement of its learning procedure. Then it
+can prove it: the added axiom says so, and an extension of a consistent
+system by an axiom of the desired conclusion proves the desired
+conclusion. What it has proved is that it believes what it was told. The
+claim has been manufactured rather than established.
+
+Two things follow for the design of a loop. First, the verdict on a
+rewrite must come from a system the loop cannot write, and the cost of
+that is that the claims the loop may make are limited to the ones the
+fixed system can discharge. Second, the improvement must be relative to a
+stated objective, since a fixed system can only check a comparison that
+has been stated in terms the system understands.
+
+So the proof of the improvement has to be made in a system fixed before
+the loop starts, and the question becomes what can be proved there at
+all. The answer is: statements about the learner's behaviour on specified
+inputs, on specified data, measured against a specified objective. These
+are the statements a fixed proof system can discharge, because they are
+statements about finite computations, and they are the statements a third
+party can check.
+
+The consequence for the formalisation of sequential self-improvement is
+that the universal agent is already a fixed point of the improvement
+operator, in the only sense that matters. Its value is within a constant
+of the optimum over computable policies, so no computable policy, and in
+particular no self-improvement program, can improve it by more than that
+constant; and no such improvement can be proved within the system that
+defines it, since such a proof would show that the system is inadequate
+and the system is not. Self-improvement is therefore not something the
+optimal learner does; it is something that has to be arranged around it,
+by fixing the verdict outside and paying for the arrangement in a stated
+objective.
+
+\section{What the Value Bound Forces}
+\label{sec:09-bounds}
+
+The formalisation also settles, by arithmetic, a question the literature
+usually leaves open: does an improvement loop have to stop? It does, and
+the reason is that the value is bounded. With rewards in a bounded range
+and a discount factor below one, the return satisfies
+\[
+  V^{\pi} \;\le\; \frac{r_{\max}}{1-\gamma},
+\]
+for every policy $\pi$, so the sequence of improvements has a finite
+total available to it. The sum of the improvements converges, and the
+improvement per step must fall below any fixed threshold eventually. A
+loop that keeps claiming gains is claiming gains from a finite pot.
+
+This is the formal root of the bounded-loop safeguard later in the book.
+The bound is not a matter of caution or of engineering taste; it follows
+from the discounting and from the boundedness of the reward, and it
+applies to the unbounded idealisation as much as to any implementation.
+What the safeguards add is not the bound itself but the ability to detect
+its approach: an iteration cap, a wall-clock cap, a token cap, and an
+improvement threshold below which the loop stops and reports convergence
+rather than continuing to spend.
+
+One thing does not follow, and it is worth saying so here. A bound on the
+value does not bound the rate of change, and it does not say where the
+bound lies. A loop can spend its entire finite pot in one step. That is
+why the separation of ceiling from dynamics in Bostrom's *Superintelligence:
+Paths, Dangers, Strategies* (Oxford University Press, 2014, 328 pp.)
+matters here: the ceiling is bounded and unremarkable, and the quantity
+worth watching is the rate at which the loop moves towards it. The
+safeguards that matter for that case are the ones that keep each step
+small, checkable and reversible, which is the subject of the next
+chapter.
+
+\begin{keytakeaways}
+\item An improvement loop is a sequential decision problem before it is
+anything else, and its value is a discounted return in an environment the
+agent does not choose and a reward function the agent does not write.
+\item The universal agent mixes over every computable policy and reaches
+the value of the optimal computable policy up to a bounded constant.
+\item A self-improvement program improves the learner's learning
+procedure, and accepting its rewrite requires a proof in a system fixed
+before the loop starts.
+\item The value of every policy is bounded, so the total available
+improvement is finite. The loop must be bounded, and the bound is a
+theorem rather than a matter of taste.
+\end{keytakeaways}

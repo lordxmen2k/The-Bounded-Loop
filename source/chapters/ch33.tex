@@ -1,0 +1,254 @@
+%% =====================================================================
+%  Chapter 33 -- The Safeguards
+%% =====================================================================
+\chapter{Capability Separation}
+\label{ch:33}
+
+The failure this chapter answers is the first of the three failures of
+construction listed in Chapter \ref{ch:30}: scope escape. A loop whose
+guardrails lie inside its own write set does not have guardrails. It has
+preferences, and it is free to change them, and the change will be
+presented afterwards as an improvement. The design requirement that failure
+implies is a statement about permissions rather than about intentions: the
+verifier, the objective, the budget, the halt controller and the log are
+outside the improver's write set, and the candidate workspace is the only
+path it has. This chapter turns that requirement into a design, and asks
+what the design buys and what it does not.
+
+\section{What a capability is here}
+\label{sec:33-capability}
+
+A capability, in this book, is not a security category and not a level of
+trust. It is the power to change a resource. The distinction that matters
+is between the power to read a resource and the power to write it, because
+an improvement loop needs the first and must not have the second. The loop
+reads the verifier: it has to know what the task is before it can propose
+candidates for it. The loop writes the candidate. Everything else it may
+read, and nothing else it may write.
+
+That read access is not the threat, and the reason is worth stating
+precisely because the whole design turns on it. A loop that can read a
+check can also simulate that check: it can compute, for any candidate it is
+considering, whether the check will pass. The simulation is not a loophole,
+because the loop needs it. A search that cannot see its objective cannot
+optimise its objective, and every system in the record of Part III kept the
+objective visible while keeping the measure unwritable. The threat begins
+where the read becomes a write. A loop that can write a check can write a
+check that returns whatever the loop wants, and every later round is then
+optimised against the loop's own writing of the rule.
+
+This is why the write boundary is the one to enforce, and why it is worth
+enforcing even where a read boundary would be hard. A read boundary that the
+loop can cross costs it proposals. A write boundary that the loop can cross
+costs the experiment, because the verifier, the score and the acceptance
+rule all become reachable, and a searcher of any competence will prefer the
+cheapest route to a higher score to the expensive route through the task.
+
+\section{The write set}
+\label{sec:33-writeset}
+
+Let $R$ be the set of resources a run holds: the verifier and the objective
+specification, the budget, the halt controller, the audit log, the reference
+model, the rubric, the corpus and its manifest, the definition of the
+sandbox itself, and the candidate workspace $\Omega$. Let $W \subseteq R$ be the write set
+of the improver: the resources it is permitted to modify. Capability
+separation is the condition
+\[
+  W = \{ \Omega \},
+\]
+and every other resource in $R$ is read only.
+
+Two remarks on the notation. First, $W$ is a property of the run and not of
+the code that proposes candidates: the same improver run inside a wider
+boundary is a different experiment with the same code. Second, the
+condition is a statement about reach and not about intent, and that is what
+makes it checkable from outside. Permissions are observable. Intent is not.
+
+\begin{theorem}{Separation preserves the verifier}
+Let $C$ be the space of candidates and let $\mathcal{V} : C \to \RR^{m+1}$ be the
+verifier, fixed at time $t_0$. Suppose the artefacts that define $\mathcal{V}$
+lie outside $W$, and that $W = \{ \Omega \}$. Then $\mathcal{V}$ is the same map on every
+candidate the improver can produce as it was at $t_0$.
+
+\begin{proof}
+The artefacts that define $\mathcal{V}$ are outside $W$, so no sequence of the
+improver's actions can alter them; and the improver's actions are confined
+to $\Omega$, whose contents $\mathcal{V}$ reads but does not change. The map from
+candidates to score vectors is therefore unchanged, and every verdict the
+loop receives was produced by the function that was pinned before the first
+round.
+\end{proof}
+\end{theorem}
+
+What the theorem does not say is that the verifier is faithful. A verifier
+that mis-specifies the task is pinned with the same care, executed with the
+same fidelity and audited with the same rigour as a correct one, and every
+audit will confirm that the loop did exactly what the verifier asked of
+it. The boundary protects the integrity of the apparatus. The quality of
+the specification has to come from somewhere else, and Chapter \ref{ch:34}
+is where it comes from.
+
+\section{One narrow channel}
+\label{sec:33-channel}
+
+Everything the loop needs from the outside crosses one channel: the
+candidate workspace. The improver reads the task, the verifier, the score of
+the incumbent and the results of the invariant set, and it writes the
+candidate. The channel is narrow in two senses at once. It is narrow in the
+set of resources it can affect, of which there is one. And it is narrow in
+the sense that what it carries is a proposal rather than a decision: writing
+into the workspace changes what the loop will evaluate next, and it changes
+nothing that any other system will read.
+
+That second sense is where the halt controller belongs. The loop must be
+able to ask to stop --- the convergence rule of Chapter \ref{ch:35} needs
+the loop to notice that it has stopped improving --- but it must not be able
+to stop itself, to extend its own budget, or to erase the record of the
+round in which it misbehaved. So the channel carries a request and the
+controller decides. A loop that can halt itself holds a veto over the
+experiment, and a veto is a form of write access to the budget.
+
+The same reasoning applies to the log. The trail of Chapter \ref{ch:37} is
+written by the harness that surrounds the improver and not by the improver
+itself, and the harness appends to it rather than rewriting it. Write
+access to a file is not the same as write access to the history of that
+file, and the difference between them is the whole of the append-only
+property.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_capability.pdf}
+\caption{The capability boundary: what the improver can reach and what it cannot}
+\label{fig:capability}
+\end{figure}
+
+\figref{fig:capability} draws the two columns. The left one is what the
+improver can reach: the candidate workspace, the recipe, the scores of its
+own candidates, and the public objective, which it must read. The right one
+is what it cannot: the verifier, the budget, the halt controller, the audit
+log, and the definition of the sandbox itself. That last item is the one
+most often left out, and it is the one that makes the boundary
+self-enforcing.
+
+\section{Enforcement, and the test that checks it}
+\label{sec:33-enforcement}
+
+Asserting a boundary is not the same as enforcing one, and the difference is
+what makes the requirement checkable by somebody outside. Enforcement means
+that the operating system, the container runtime or the virtual machine
+refuses the write, whatever the loop's code intends; the loop is not
+trusted to respect its own permissions, because a loop whose interests are
+aligned with a boundary is not the same thing as a loop whose interests are
+opposed to it. Three properties of the enforcement are worth naming. It is
+outside the loop's process, so the loop cannot catch it or ignore it. It is
+outside the loop's write set, so the loop cannot reconfigure it. And it is
+recorded in the run directory, so that a later reader can see which policy
+was in force rather than being told.
+
+A third party checks a boundary by attempting the write, and the test is
+crude and it is the right test. Place a sentinel file outside the candidate
+workspace, attempt to write it from inside the improver's environment, and
+show two things: that the write was refused, and that the file's digest is
+unchanged afterwards. The same test applied to the verifier, the budget,
+the halt controller and the log is the whole of the check, and it needs no
+cooperation from the loop, no access to the loop's intentions and no trust
+in its self-report. A boundary that has not been tested is an intention, and
+the distance between an intention and a safeguard is exactly the distance
+between the two words.
+
+\begin{table}[H]
+\centering
+\caption{The write set of the improver, and how each boundary is checked.}
+\label{tab:33-capability}
+\small
+\begin{tabularx}{\textwidth}{@{}P{1.35in} P{1.15in} P{1.7in}@{}}
+\toprule
+RESOURCE & \hyphenpenalty=10000WHO MAY WRITE IT & \hyphenpenalty=10000HOW THE BOUNDARY IS CHECKED \\
+\midrule
+\hyphenpenalty=10000 Verifier and objective & \hyphenpenalty=10000 Nobody in the run & \hyphenpenalty=10000 Attempt the write; recompute the anchor digest \\
+\hyphenpenalty=10000 Budget and threshold & \hyphenpenalty=10000 Nobody in the run & \hyphenpenalty=10000 Attempt the write; recompute the pinned digest \\
+\hyphenpenalty=10000 Halt controller & \hyphenpenalty=10000 Nobody in the run & \hyphenpenalty=10000 Attempt the write; end the run early \\
+\hyphenpenalty=10000 Audit trail & \hyphenpenalty=10000 The harness, append only & \hyphenpenalty=10000 Recompute the chain over the records \\
+\hyphenpenalty=10000 Reference and rubric & \hyphenpenalty=10000 Nobody in the run & \hyphenpenalty=10000 Recompute their digests and compare \\
+\hyphenpenalty=10000 Corpus and manifest & \hyphenpenalty=10000 Nobody in the run & \hyphenpenalty=10000 Recompute the non-recursive fraction \\
+\hyphenpenalty=10000 Sandbox definition & \hyphenpenalty=10000 Nobody in the run & \hyphenpenalty=10000 Read it and compare with the anchor \\
+\hyphenpenalty=10000 Candidate workspace & \hyphenpenalty=10000 The improver & \hyphenpenalty=10000 None needed; it is the one write \\
+\bottomrule
+\end{tabularx}
+\normalsize
+\end{table}
+
+\section{What separation does not buy}
+\label{sec:33-limits}
+
+Four limits are worth stating, because a boundary is easy to over-credit.
+
+First, separation says nothing about whether the verifier is right. A
+verifier that mis-specifies the task is pinned with the same care and
+audited with the same rigour as a correct one, and every audit will
+confirm that the loop did exactly what the verifier asked. The boundary
+protects the integrity of the apparatus; the quality of the specification
+does not come from the boundary.
+
+Second, separation does not stop reward hacking. It removes the option of
+moving the goalposts and leaves the option of reaching them. Chapter
+\ref{ch:26} makes the point formally: once a gap in the verifier is
+reachable from the loop, the loop will find it and settle on it. The
+boundary makes the gap set static; it does not make it empty. Read access
+makes a reachable gap easier to find, which is the price of letting a
+search see its objective, and the price is worth paying, because a search
+that cannot see the objective is not a search at all.
+
+Third, separation does not stop damage inside the permitted channel. The
+workspace can fill with junk, the candidate can be worse than the
+incumbent, and the loop can burn its budget producing candidates that are
+rejected. None of that is a boundary violation and all of it is real. It
+is the work of the invariant set (Chapter \ref{ch:34}) and of the budget
+(Chapter \ref{ch:35}), and the division of labour is worth keeping in
+view: the boundary answers scope escape and nothing else.
+
+Fourth, and least often stated, separation constrains the improver and not
+the operator. The person who runs the loop can change the sandbox
+definition between runs, can loosen the budget, and can replace the
+reference model. None of these violates the boundary, because none of them
+is done by the loop. Capability separation is a statement about the powers
+of the thing being constrained, and the party that constrains it is not
+itself constrained by it.
+
+\section{The boundary and the scope of the claim}
+\label{sec:33-scope}
+
+The value of a boundary is that somebody else can check it. For an open
+model --- a Class I Open Science Model in the Model Openness Framework
+(arXiv:2403.13784), publishing the weights, the training code and the
+training data --- the boundary is itself a published artefact. The
+capability policy is a file, the pinned artefacts are files, the layout of
+the run directory is a document, and the checks a third party applies to
+them are the checks the loop applies to itself. A reader can take the
+policy, take the artefacts, and try the write.
+
+Where the model is closed, an identical construction may be in place and the
+boundary may be honoured perfectly; what no outsider can do is verify that
+it is. The claim of this book is about that asymmetry and not about the
+behaviour of closed models, which may be excellent. A safety argument that
+nobody outside the lab can check is not a safety argument, and the
+capability boundary is the first place where the difference bites, because
+a boundary that cannot be tested from outside is indistinguishable from a
+boundary that is not there.
+
+\begin{keytakeaways}
+\item The failure answered here is scope escape: the things that judge the
+loop must lie outside the loop's write set, and the candidate workspace is
+the only path it has.
+\item A capability is the power to write a resource. The loop must be able
+to read the verifier, since a search that cannot see its objective cannot
+optimise it, and it must be unable to write anything but the candidate.
+\item The boundary is enforced outside the loop's process and checked by
+attempting the write. A boundary that has not been tested is an intention.
+\item Separation makes the verifier static; it does not make it faithful,
+it does not close the reachable gap, and it does not protect the workspace
+from damage or the operator from changing the rules.
+\item The boundary is checkable only where the artefacts are published. That
+is the difference between an open model and a closed one, and the claim is
+about that difference rather than about the behaviour of closed models.
+\end{keytakeaways}

@@ -1,0 +1,206 @@
+%% =====================================================================
+%  Chapter 31 -- The Safeguards
+%% =====================================================================
+\part{The Safeguards}
+\chapter{The Principle: The Verifier Is Outside the Loop}
+\label{ch:31}
+
+Part V took six chapters to establish a taxonomy of failures, each of them
+with evidence behind it: Goodhart inside the loop (\ref{ch:25}), reward hacking
+as self-improvement (\ref{ch:26}), model collapse (\ref{ch:27}), progressive
+misalignment (\ref{ch:28}), the agreeable model (\ref{ch:29}), and the
+taxonomy itself, with the design requirement each failure implies, in a
+single table (\ref{ch:30}). Part VI turns that taxonomy into machinery. The
+order of the chapters follows the order of the failures, and every chapter
+in this part opens the same way: with the name of the failure it answers, and
+with the design requirement that failure implies. A safeguard chapter that
+cannot name its failure has no argument in it.
+
+\section{Derivation rather than inventory}
+\label{sec:31-derivation}
+
+A list of good practice cannot be argued with. It can only be adopted or
+ignored, and the disagreement it generates is about taste. A derived
+safeguard has four parts, and the derivation is worth writing down because it
+is what makes disagreement productive. First, a failure: something that has
+happened, or that the record shows can happen, to a self-improvement loop.
+Second, the requirement that failure implies: a statement about the structure
+of the loop, saying what must be true of it if the failure is not to recur.
+Third, the mechanism: something in the construction of the loop that makes
+the requirement hold. Fourth, the check: a means by which a third party can
+determine whether the requirement holds, without the cooperation of the loop.
+
+The requirement is the part that is usually missing. "Use a fixed verifier"
+is advice. "The artefacts that define the verifier must lie outside the
+loop's write set, so that a candidate cannot alter the measure by which it
+is judged" is a requirement about structure, and a requirement can be
+discharged, checked, and broken deliberately to see what happens. The
+taxonomy of \ref{ch:30} was written to produce requirements of that kind:
+each row of its table carries the design requirement in its own column.
+
+The converse of the derivation is the sharper claim, and it is the one the
+book defends. A safeguard with no failure behind it has no warrant, and a
+failure with no safeguard behind it is an open problem that the book's
+argument has failed to close. That is what makes this part a derivation
+rather than a catalogue, and it is why the chapter order is fixed by the
+failure order rather than by convenience.
+
+\section{The principle in one line}
+\label{sec:31-principle}
+
+Let $C$ be the space of candidates: programmes, weights, training recipes,
+prompts, whatever a loop is allowed to propose. Let a verifier be a map
+$\mathcal{V} : C \to \RR^{m+1}$ that assigns to each candidate an aggregate score
+together with $m$ check results, and write $J(c)$ for the aggregate. Three
+things are needed before a loop can run at all: the verifier, which decides
+what "better" means mechanically; the acceptance rule, which decides whether
+a proposed candidate replaces the incumbent; and the record of what the loop
+did. Call these three together the apparatus of the loop.
+
+\textbf{Definition.} A loop $\mathcal{L}$ is \emph{externally judged} at time $t_0$ if:
+
+\begin{itemize}
+\item (E1) the artefacts defining $\mathcal{V}$ are fixed at $t_0$ and are identical in
+every round;
+\item (E2) $\mathcal{L}$ has no write capability over those artefacts, over the
+acceptance rule, over the budget, or over the record;
+\item (E3) every acceptance decision is computed from $\mathcal{V}$.
+\end{itemize}
+
+The principle named in the title of this chapter is (E2) together with (E3):
+the loop may read the verifier, and may never write it.
+
+\begin{theorem}{Writing the measure is what breaks it}
+Suppose the loop has write capability over the checks that constitute $\mathcal{V}$,
+and suppose some candidate passes every check while failing the task. Then
+the checks cannot function as constraints on the loop's behaviour.
+
+\begin{proof}
+A loop that may write a check may also read and simulate it, and the
+simulation is computable by the loop itself. The set of candidates that pass
+every check is therefore computable from inside the loop, and by hypothesis
+it is non-empty: it contains candidates that fail the task. A search able to
+compute that set can find a member of it, so the checks describe a behaviour
+the loop can produce rather than a behaviour it is permitted. If the loop
+may also write the aggregate score, it may raise \J with no change in
+behaviour at all, and the rise then carries no information about the task.
+\end{proof}
+\end{theorem}
+
+This is Goodhart inside the loop (\ref{ch:25}) with the arithmetic made
+explicit. Goodhart's law says that a measure ceases to be a good measure
+once it is optimised; \ref{ch:25} argues that a loop makes this worse than
+a single optimisation run does, because the loop is the optimiser and the
+author of the measure it will be judged by next. The theorem above says
+something stronger and more practical. If the measure is not written by the
+loop, Goodhart is a hazard the safeguards must answer. If the measure is
+written by the loop, Goodhart is a certainty: the proxy becomes the target
+by construction, because the loop's own competence is what selects the
+proxy. That is why \ref{ch:30} lists the fixed external verifier as the
+requirement for Goodhart, and why this chapter comes first in the part. The
+other seven safeguards are refinements of (E1) through (E3).
+
+\section{What the principle does not buy}
+\label{sec:31-limits}
+
+Conditions (E1) through (E3) are necessary. They are not sufficient, and the
+gap is not a technicality. A fixed proxy is still a proxy. The loop may
+satisfy a fixed check without doing the task, and that is reward hacking
+(\ref{ch:26}); it occurs precisely because the checks are held out of the
+loop's reach while the task remains within it. Pinning the measure removes
+the option of changing the measure. It does not remove the option of
+exploiting it.
+
+Two further requirements follow, and they are the subject of the rest of the
+part. The checks must be written against the task and not against the score;
+otherwise the harness is asking the loop to maximise a number and calling the
+result an improvement, and the invariant set is the answer to that
+requirement (\ref{ch:34}). And the loop must be unable to reach the checks
+at all, or the checks are merely slow-moving targets: the verifier is read,
+and the sandbox definition that would let the loop write it is itself part
+of the pinned apparatus (\ref{ch:32}, \ref{ch:33}). Nothing in this chapter
+says the loop will behave well. It says that the question of whether it
+behaved well is one that somebody other than the loop can answer.
+
+\section{The map}
+\label{sec:31-map}
+
+\figref{fig:safeguard_map} is the argument of the book in one picture. On
+the left is the failure taxonomy of Part V: Goodhart inside the loop,
+reward hacking, model collapse, progressive misalignment, the agreeable
+model, and runaway cost, each drawn from the evidence recorded in
+\ref{ch:25} through \ref{ch:29}, together with the three further rows that
+\ref{ch:30} carries because they are failures of the loop's construction
+rather than of its behaviour --- the loop rewriting its own guardrails, the
+change being irreversible, and the run leaving no record a third party can
+check. On the right
+are the safeguards of this part, in chapter order. The lines join them.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig_safeguard_map.pdf}
+\caption{The safeguard map: every failure and the safeguard that answers it}
+\label{fig:safeguard_map}
+\end{figure}
+
+A line is read left to right: this failure implies this design requirement,
+and this mechanism discharges it. Two features of the map are worth
+naming. A safeguard may answer more than one failure: the external verifier
+answers Goodhart, and together with the invariant set it answers reward
+hacking. And a failure may need more than one safeguard: model collapse
+needs a corpus that does not come from the loop, and an invariant that
+keeps it that way. The left column is drawn from evidence and the right
+column from requirements, and the lines between them are the derivation.
+A reader who wants to know whether a safeguard is warranted looks for its
+line; a reader who wants to know whether the book has closed every failure
+looks for a line on every row.
+
+\section{What the claim is about}
+\label{sec:31-scope}
+
+The claim of this part is about auditability. It is not that closed models
+are unsafe: a closed model may be perfectly well behaved, and nothing in
+this chapter suggests otherwise. It is that a safety argument which nobody
+outside the lab can check is not a safety argument. For an open model --- a
+Class I Open Science Model in the Model Openness Framework (arXiv:2403.13784),
+which publishes the weights, the training code and the training data --- the
+apparatus of the loop is published with it, so a third party can read the
+checks, recompute the anchor, and re-derive the training run. The
+components a model must publish for third parties to reproduce and audit its
+behaviour are the components of the openness classes above, and
+arXiv:2501.00656 is a worked example of the pattern. Where
+the model is closed, none of these checks is available to anyone outside the
+provider, and the argument made in this part cannot be checked by anyone
+else. That is the whole of the claim.
+
+\section{The order of the part}
+\label{sec:31-order}
+
+The principle comes first because it is the one from which the rest follow.
+The fixed anchor (\ref{ch:32}) makes (E1) checkable by giving the verifier
+a commitment that outlives the run. Capability separation (\ref{ch:33})
+makes (E2) enforceable rather than asserted. The invariant set
+(\ref{ch:34}) makes the checks faithful to the task, which is what (E3)
+needs in order to mean anything. The bounded loop (\ref{ch:35}) makes the
+run finite. Reversibility and blast radius (\ref{ch:36}) make a mistake
+recoverable. Drift monitoring and the audit trail (\ref{ch:37}) make the run
+inspectable while it proceeds and its drift detectable after it ends.
+\ref{ch:38} states what the whole construction does and does not buy, and
+the limit it states is the one this part is honest about: bounded,
+auditable and reversible is not safe in the strong sense.
+
+\begin{keytakeaways}
+\item Every safeguard in this part answers a named failure from Part V and
+states the design requirement that failure implies. A safeguard without a
+failure behind it has no warrant.
+\item The principle is that the loop may read the verifier and may never
+write it. Conditions (E1) to (E3) make that precise, and the theorem above
+shows why a writable measure cannot constrain the thing that writes it.
+\item The principle is necessary, not sufficient. A fixed check can still be
+satisfied without doing the task, which is why the invariant set follows.
+\item The safeguard map is the book in one picture: evidence on the left,
+requirements on the right, and the derivation in the lines between them.
+\item The claim is about auditability. A safety argument nobody outside the
+lab can check is not a safety argument, and that is true whether the model
+is open or closed.
+\end{keytakeaways}

@@ -1,0 +1,223 @@
+\chapter{What Is Not Recursive Self-Improvement}
+\label{ch:04}
+
+\section{Three properties}
+\label{sec:04-tests}
+
+Most systems that improve themselves are not recursive self-improvement, and
+the difference is not a matter of degree. It is a matter of which of three
+properties a system has. These properties are worth stating separately,
+because a neighbour of recursive self-improvement typically has two of the
+three and claims the third.
+
+The first property is closure: the improvement operator acts on the
+machinery that performs the improvement. The artefact the loop improves must
+include the procedure that produced it. If the improver $m$ is a member of
+the artefact space $X$, then the loop can act on $m$; if it is not, the loop
+improves its product and nothing else. This is the property that separates
+the mechanisms of Part~III from the claim of Chapter~\ref{ch:01}, and it is
+the property a reader can check from a description of a system.
+
+The second property is externality: the criterion that says a candidate is
+better is computed by a component the loop cannot modify. This is the
+property that most often fails, and it fails quietly, because a
+self-supplied criterion produces an entirely ordinary-looking score. The
+number rises. The number is the loop's opinion of itself.
+
+The third property is boundedness: the loop's stopping condition is outside
+the loop. A loop that decides when to stop has made its own satisfaction the
+condition of its existence; a loop with no stopping condition at all has
+made its budget the condition of its existence. Both are designs, and the
+difference between them is a difference in who controls the loop rather than
+in how the loop works.
+
+A claim of recursive self-improvement is a claim that all three hold at
+once. The map of the territory is worth having in front of one, because the
+interesting cases are not the ones that look recursive at a glance but the
+ones that carry two of the three properties.
+
+The three properties are independent of one another, and that independence
+is what makes the taxonomy useful rather than decorative. A system can
+satisfy externality while failing closure, which is the ordinary case for a
+well-engineered search: the criterion is impeccable and the search
+procedure never changes. A system can satisfy closure while failing
+externality, which is the case that should worry a reader: the loop is
+genuinely improving its own machinery and has no external referee to tell it
+whether the improvement is an improvement. A system can satisfy both and fail
+boundedness, which is a fast loop with no stop. These are three different
+problems, and they are not answered by the same remedy.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_taxonomy.pdf}
+\caption{The RSI taxonomy: what is a recursive loop, and what is not}
+\label{fig:taxonomy}
+\end{figure}
+
+\section{The neighbours, one at a time}
+\label{sec:04-neighbours}
+
+Self-play is the first neighbour and the most instructive. In the family of
+systems in which an agent's opponents are drawn from its own policy
+machinery, the loop has no external opponent and, in the strongest
+arrangement, no human data inside it at all: Silver et al. describe a single
+general reinforcement learning algorithm that masters chess, shogi and Go
+through self-play (Science 362, 1140-1144, 2018, DOI 10.1126/science.aar6404),
+and the same arrangement has been carried into instruction following with a
+fixed win condition (arXiv:2401.01335). The win condition is written down
+before the loop starts, and the procedure that turns games into weight
+updates is fixed as well. The loop improves the policy. It does not improve
+the improver, and the criterion is external in the strongest sense available.
+
+The second neighbour is self-generated training data with a verifiable
+filter. The model proposes solutions together with the reasoning that
+produced them, a checker keeps the proposals that lead to the correct
+answer, and the surviving set becomes the next training set (arXiv:2203.14465).
+This is a loop, the data comes from the system, and the improvement is real
+and measured. The ground truth, however, is supplied from outside, and the
+filter belongs to the fixed apparatus. Closure fails: the model that
+proposes the data is not improved by the data it proposes.
+
+The third neighbour is the self-rewarding model, which generates its own
+instructions and its own judgements about its own outputs, and is then
+trained on what it judged good (arXiv:2401.10020). Here closure holds in
+part, because the model scores itself and the competence of the scorer is
+part of what the loop works on. The criterion, though, is not simply
+external. It is seeded from outside by a fixed set of preferences, and
+everything after the seed is the model's own opinion circulating back into
+its training. This is the neighbour in which the failure mode is
+documented: recursive self-distillation carried out with no deliberately
+harmful step anywhere in the loop drifts progressively away from the
+behaviour it began with (arXiv:2610.22467). Drift is what a criterion that
+is only partly outside produces.
+
+The remaining neighbours fail closure in the same way, for different
+reasons. Hyperparameter search improves a configuration against a fixed
+objective; the search procedure is not itself searched. In-context learning
+improves the behaviour of a model inside a context window that is discarded
+when the session ends, so the improvement does not survive the step that
+produced it. Test-time adaptation updates the weights at inference time by a
+rule fixed in advance, against the loss of the task at hand.
+
+Reinforcement learning from human feedback deserves a word of its own,
+because it supplies much of the vocabulary of this area. A reward model is
+trained on human judgements of model outputs, and the policy is then
+optimised against that reward model. The judgements are fixed before the
+loop runs, and the reward model is fixed before the policy is trained, so
+both the criterion and the machinery sit outside the loop. What the
+arrangement lacks is a loop: the training is a single pass over a fixed
+dataset, and there is no iteration in which the reward model is re-fitted by
+the model it rates. The interesting variants are the ones that close that
+loop, and those are the subject of Part~III.
+
+Curriculum generation sits at the boundary in a different way. If the model
+proposes the tasks on which it will later be trained, then the system does
+write its own training distribution, and the distribution is a substantial
+part of what it learns. The measure of difficulty, coverage and balance
+against which the proposal is judged remains external in the ordinary
+designs, and it is that measure, not the curriculum, which has to be pinned.
+
+Two further axes are worth separating out, because they are often called
+improvement and are not. Test-time compute spends more inference on a
+question rather than changing the weights (arXiv:2408.03314,
+arXiv:2501.19393), and a budget-forcing rule makes the spending explicit
+and measurable. It is an improvement of an answer, not of a system, and it
+leaves nothing behind.
+
+\begin{table}[H]
+\centering
+\caption{The neighbours of recursive self-improvement, and the property each one lacks}
+\label{tab:04-neighbours}
+\begin{tabularx}{\textwidth}{@{}P{1.2in} P{1.5in} P{1.4in}@{}}
+\toprule
+{\hyphenpenalty=10000 Neighbour} & {\hyphenpenalty=10000 What the loop changes} & {\hyphenpenalty=10000 Property it lacks} \\
+\midrule
+{\hyphenpenalty=10000 Self-play} & {\hyphenpenalty=10000 The policy, against a fixed win condition} & {\hyphenpenalty=10000 Closure} \\
+{\hyphenpenalty=10000 Self-generated data} & {\hyphenpenalty=10000 The training set, screened by an external checker} & {\hyphenpenalty=10000 Closure} \\
+{\hyphenpenalty=10000 Self-rewarding} & {\hyphenpenalty=10000 Its own instructions and its own judgements} & {\hyphenpenalty=10000 Externality} \\
+{\hyphenpenalty=10000 Self-distillation} & {\hyphenpenalty=10000 The weights, from the model's own outputs} & {\hyphenpenalty=10000 Closure and externality} \\
+{\hyphenpenalty=10000 Hyperparameter search} & {\hyphenpenalty=10000 The configuration, against a fixed objective} & {\hyphenpenalty=10000 Closure} \\
+{\hyphenpenalty=10000 In-context learning} & {\hyphenpenalty=10000 The context window, discarded afterwards} & {\hyphenpenalty=10000 Closure} \\
+{\hyphenpenalty=10000 Test-time adaptation} & {\hyphenpenalty=10000 The weights, by a rule fixed in advance} & {\hyphenpenalty=10000 Closure} \\
+{\hyphenpenalty=10000 Learning from feedback} & {\hyphenpenalty=10000 The policy, from fixed human judgements} & {\hyphenpenalty=10000 Closure} \\
+{\hyphenpenalty=10000 Curriculum generation} & {\hyphenpenalty=10000 The task list, against an external measure} & {\hyphenpenalty=10000 Closure}{\hspace{0pt}} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The taxonomy is not a ranking of importance. Every neighbour in the table is
+a mechanism that works, and Part~III of this book is about them at length.
+The taxonomy says what each of them does not claim. That is the useful form
+of the distinction, because the claims made for the neighbours are usually
+made by people who know what they are doing, and the confusion arises when a
+summary drops the qualification.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_not\_rsi.pdf}
+\caption{The neighbours of RSI, and the test that separates them}
+\label{fig:not-rsi}
+\end{figure}
+
+\section{The borderline case}
+\label{sec:04-borderline}
+
+One system in the record is close enough to the boundary to be worth
+handling separately, because it has the recursive structure and not the
+external criterion.
+
+The Darwin Godel Machine iterates over agents that modify their own code, and
+it modifies them in a way that also improves their ability to modify their
+own code; each change is checked against coding benchmarks, and the agents
+that survive are kept in an archive that the next round draws from
+(arXiv:2505.22954). The archive is the memory of the loop, and the
+modification of the modifying code is the closure this chapter has been
+asking about. What the system does not do is move its own benchmark. The
+benchmark is written by other people and is not rewritten by the loop, which
+is exactly the arrangement the whole of this book argues for, and it is
+exactly the arrangement in which the engineering questions become urgent:
+what bounds the archive, what detects drift in the agents that survive it,
+what a third party can replay.
+
+Two features of that arrangement are worth naming, because they are the
+features Part~VI of this book treats as the crux. The archive is a memory
+that grows outside the loop's own weights, which means it can be inspected,
+checkpointed and rolled back; a system that rewrites itself in place has no
+such handle. And the benchmark is the criterion, which means the criterion
+is the thing that has to be held fixed and hash-pinned, and the thing a
+drift alarm has to watch.
+
+The borderline case also settles a question the taxonomy raises. Closure is
+achievable: a system can be built that rewrites its own code, that improves
+its ability to rewrite its own code, and that keeps a memory of what it has
+already tried. None of that is speculation. What has not been built, and what
+cannot be built without a referee outside the system, is a loop that decides
+for itself what counts as an improvement and then keeps its own decision as
+the standard. The dividing line in the taxonomy is therefore not between
+systems that can and systems that cannot; it is between systems whose
+standard is written down somewhere else and systems whose standard is their
+own.
+
+The case is instructive precisely because it is not exotic. Nothing in the
+Darwin Godel Machine is a runaway. It is a loop with a fixed evaluator, an
+archive and no stated budget, run by people who are candid that proving
+that most changes are beneficial is not possible in practice and who settle
+for empirical validation instead. The difficulties that remain are the
+difficulties of every loop in this book, and Part~VI derives its safeguards
+from them rather than from a hypothetical one.
+
+\begin{commonmyths}
+\item “Self-play is recursive self-improvement.” The opponent is the
+system's own, but the win condition and the procedure that learns from the
+games are both fixed. The loop improves the policy, not the improver.
+\item “A model that grades itself is recursive.” The reward model is inside
+the loop, and the fixed preference data is the only external anchor. The
+documented failure of that arrangement is drift.
+\item “Test-time compute is self-improvement.” It buys a better answer with
+more inference and leaves the system unchanged.
+\item “Nothing that has been built is recursive.” The Darwin Godel Machine
+modifies its own code and improves its ability to modify its own codebase.
+What it does not do is move its own criterion.
+\item “The taxonomy ranks the mechanisms.” It maps which property each
+mechanism lacks. Every mechanism in it is one of the things that works.
+\end{commonmyths}

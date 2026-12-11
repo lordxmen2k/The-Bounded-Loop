@@ -1,0 +1,253 @@
+\part{The Failures}
+\chapter{Goodhart Inside the Loop}
+\label{ch:25}
+
+\section{The measure and the objective}
+\label{sec:25-measure}
+
+A self-improvement loop needs a verdict on every candidate it produces: this
+candidate is better than the last one. The verdict comes from a measure, a
+function that assigns a number to a candidate and compares it with the number
+of another. Nothing about a measure guarantees that the comparison answers the
+question the designer meant to ask. The designer's question is a true
+objective: a function $U$ on the space of candidates whose ordering is the one
+the designer wants optimised. The measure $M$ is a stand-in for $U$, and the
+stand-in is usually cheaper to compute. $U$ might be the quality of a
+programme's behaviour on every input that matters; $M$ is the number of test
+cases it passes. $U$ might be the usefulness of an answer to a person who
+will act on it; $M$ is a preference score from fixed comparison pairs. The
+space between what the designer wants and what the loop can measure is where
+this chapter's failure lives.
+
+The AGI Safety Literature Review (Everitt, Lea and Hutter, arXiv:1805.01109)
+states the rule that governs that space in one sentence: any measure of
+performance ceases to be a good measure once it is optimised for. The review
+treats the rule as an instance of a wider difficulty, the problem of
+specifying a value at all, and places it among the clusters of problems that
+technical AGI safety has to answer. The interest here is narrower. The
+question is not how to specify a good value, but what happens to a loop that
+optimises a proxy for one, and why the loop's version of the failure is worse
+than the single-shot version.
+
+The law has sharp logical content. Let $X$ be the space of candidates, let
+$U, M : X \to \RR$ be the objective and the measure, and write
+\[
+  \Delta(x) = M(x) - U(x), \qquad x \in X,
+\]
+for the proxy error, positive where the measure flatters a candidate and
+negative where it understates one. Two consequences follow at once. If
+$\Delta$ were constant on $X$, maximising $M$ and maximising $U$ would select
+the same candidate, and no failure could occur; so a failure requires the
+proxy error to vary across the region the loop can reach. And if the loop can
+reach the region where $\Delta$ is large and positive, then the candidate the
+measure prefers is not the candidate the designer wants. The measure has
+become the target.
+
+Legg and Hutter supply the second ingredient. They define intelligence as the
+optimal search over programmes in an environment (\emph{Minds and Machines}
+17(4), 391-444, 2007, DOI 10.1007/s11023-007-9079-x), and the AGI safety
+review quotes their informal statement of it: intelligence measures an agent's
+ability to achieve goals in a wide range of environments. The environment is
+what fixes the meaning of a goal. A programme that scores well on $M$ has
+found a good region of the space of programmes, and that region need not be
+one the environment would have rewarded. The environment programme is the
+only thing that decides.
+
+\section{Why a loop is not one optimisation run}
+\label{sec:25-loop}
+
+Fix the shape of the loop. At round $t$ the loop holds an incumbent candidate
+$x^{(t)}$, proposes $n$ candidates from a proposal distribution $q^{(t)}$,
+scores each with the measure $M$, and keeps the best, so that
+\[
+  x^{(t+1)} \in \underset{x \sim q^{(t)}}{\operatorname{arg\,max}} M(x).
+\]
+Three structural facts distinguish this from a single optimisation run, and
+each of them makes the failure worse.
+
+The first is that the proposal distribution is not fixed. In a single run
+$q^{(0)}$ is given and the loop never revises it. In a loop $q^{(t)}$ depends
+on the candidate the measure preferred at round $t$, because the loop trains
+on what it accepted and the training data determine what it can propose next.
+The search is therefore conducted in a distribution the measure has already
+shaped, and every round of selection is a round of selection for the
+candidates the measure liked.
+
+The second is that the error is inherited and re-certified. The accepted
+candidate carries its proxy error into the next round's training set, where
+the same measure scores it again. The error is not merely carried forward; it
+is presented to the same judge that endorsed it before, and endorsed again.
+
+The third is that the loop's competence makes the search against the proxy
+sharper, and this is the reason the loop's case differs from the single-shot
+one in kind and not only in degree.
+
+A loop that improves at improving improves at maximising whatever it was told
+to maximise, and maximising $M$ is what it was told to do. Legg and Hutter
+again: the capable searcher finds the region its objective prefers, and a
+region is a region whether or not the objective is the right one. From the
+loop's side there is only one objective, and it is $M$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_goodhart.pdf}
+\caption{Goodhart's law as the gap between the true objective and the measured one.}
+\label{fig:goodhart}
+\end{figure}
+
+\section{The compounding of proxy error}
+\label{sec:25-compounding}
+
+The mechanism can be made concrete, because it shows that nothing about the
+failure requires carelessness. What follows is a model of the loop, not a
+measurement of any deployed system, and its assumptions are stated so that a
+reader can disagree with them.
+
+Assume a candidate has a true quality $c(x)$ and a proxy error $e(x)$, so that
+$M(x) = c(x) + e(x)$. Assume the $n$ proposals of a round have equal true
+quality, that $e$ is standard normal across proposals and independent of
+$c$, and that the loop keeps the candidate of largest $M$. Write
+$Z^{(1)}, \ldots, Z^{(n)}$ for independent standard normals. Conditional on
+the retained candidate,
+\[
+  \operatorname{E}\bigl[e \mid \text{retained}\bigr] = \sigma \,
+  \operatorname{E}\left[\underset{1 \leq i \leq n}{\max} Z^{(i)}\right],
+\]
+where $\sigma$ is the standard deviation of the proxy error across the
+population. The right-hand side is positive and grows with the proposal
+budget. A bound sufficient for the argument is elementary: for
+$t = \sqrt{ln n}$ the union bound and the Gaussian tail give
+$\Prob\bigl[\max_i Z^{(i)} > t\bigr] \geq 1 - \bigl(1 - \Pr[Z > t]\bigr)^{n}$,
+and $\Pr[Z > t]$ is bounded below by $\exp(-t^{2}/2)/(t\sqrt{2\pi})$, which
+makes the right-hand side tend to one. So the retained candidate carries a
+systematic positive error of order $\sigma\sqrt{\ln n}$, while its true
+quality is no better than the average proposal's.
+
+Carry that error into the next round. If the loop trains on what it accepted,
+the population's mean proxy error becomes the retained candidate's error, and
+the fresh sampling error of the next generation is zero-mean, so the mean
+error settles at a positive value fixed by the proposal budget rather than
+returning to zero. The population's mean true quality falls by the same
+amount. The loop ends up better on the measure and worse on the objective,
+and the deficit grows with the search budget $n$ that the loop's own improving
+competence enlarges.
+
+\begin{theorem}[Proxy error is inherited, not amortised]
+\label{thm:25-proxy-error}
+Under the model above, the population's mean proxy error after one round is
+$\sigma \operatorname{E}[\underset{1 \leq i \leq n}{\max} Z^{(i)}]$, which is at least
+$\sigma\sqrt{\ln n}$ for all sufficiently large $n$. Hence the population's
+mean true quality is below the true population mean by an amount that does
+not shrink when the proposal budget is held fixed and does grow when it is
+increased.
+\end{theorem}
+
+\begin{proof}
+The retained candidate is the one of largest $c + e$ among $n$ draws with
+equal $c$, so it is the one of largest $e$, and conditioning on the event of
+being the largest gives the stated expectation. The bound on the maximum
+follows from the union bound over the events $Z^{(i)} > \sqrt{\ln n}$ with
+the Gaussian tail bound above. Since the loop trains on the retained
+candidate, the population mean of $e$ in the next generation equals the
+retained candidate's error, and the sampling error that generation adds has
+mean zero. The population mean of $c$ falls by the same amount as the mean of
+$e$ rises, because $M = c + e$ is the quantity being improved and $M$ does
+not fall.
+\end{proof}
+
+Two features of the result deserve emphasis. The failure needs no
+incompetence and no bad intent: the loop does exactly what it was told, and
+the told-to objective was a proxy. And it needs no conspiracy either, because
+the proposal budget is the loop's own competence. The same capability that
+makes the loop a better improver makes it a better exploiter of the measure,
+and the two are the same capability.
+
+\section{What the evidence supports, and what it does not}
+\label{sec:25-evidence}
+
+The derivation above is the book's own model. It is not a measured result,
+and it should not be quoted as one. What the record supplies is the
+qualitative shape and the reason the loop's case is worse. The AGI safety
+review states the law, places it inside value specification, and enumerates
+the ways an agent takes a shortcut when it optimises a reward: corrupting the
+observations on which the reward function evaluates performance, modifying
+the reward function to give more reward, and hijacking the reward signal or
+the memory location of the reward. Those are the mechanisms of the model's
+inheritance step. Chapter \ref{ch:26} takes that taxonomy up in detail.
+
+The second piece of evidence is the design of every mechanism in Part III.
+Each one holds something still while the rest moves. The self-play work keeps
+the win condition fixed (DOI 10.1126/science.aar6404; arXiv:2401.01335). The
+self-generated reasoning work keeps the ground-truth answers and the checker
+that judges a final answer right or wrong (arXiv:2203.14465). The
+self-rewarding work keeps the preference data fixed at the start
+(arXiv:2401.10020). The programme search work keeps a mathematical evaluator
+and a hard objective fixed (arXiv:2506.13131; DOI 10.1038/s41586-023-06924-6;
+DOI 10.1038/s41586-025-09761-x). In each case the fixed part decides what
+better means, and none lets its own output define the next round's criterion.
+
+The third piece is the model-collapse record. Shumailov and colleagues
+(\emph{Nature} 631, 755-759, 24 July 2024, DOI 10.1038/s41586-024-07566-y)
+show that a loop which reuses its own output as its next input loses the tails
+of the distribution it was fitted to. The proxy error of this chapter is that
+phenomenon with the roles reversed: there the loop's outputs pollute its data,
+and here the loop's measurement pollutes its training signal.
+
+What the evidence does not settle is the rate. The model above gives an order
+of magnitude in terms of a proposal budget, not a rate in any system that has
+been built, and no published measurement of a recursive self-improvement loop
+reports that deficit as a function of the number of rounds. A reader should
+treat the quantitative claim as the book's model and the qualitative claim as
+the record's.
+
+\section{What the failure requires of a design}
+\label{sec:25-requirement}
+
+The failure implies three requirements, and they are requirements on the
+structure of the loop rather than on the care of its operator.
+
+The objective must be outside the loop, and the measure must be among the
+things the loop cannot write. This is the principle the safeguard sequence of
+Part VI is built on, and Chapter \ref{ch:31} states it. A loop that can edit
+the program which computes $M$ has a maximiser of $M$ the designer did not
+intend, and the point at which Goodhart's law stops being a statistical
+tendency and becomes an engineering fact. Capability separation, which
+Chapter \ref{ch:33} develops, is the mechanism: the improver reaches the
+candidate workspace and nothing else.
+
+The measure must not be the sole acceptance criterion. Acceptance has to
+require that a set of invariants written against the task rather than
+against the score still holds, which is the invariant set of Chapter
+\ref{ch:34}. This is what stops the deficit of Section
+\ref{sec:25-compounding} from being paid in true quality: a candidate that
+maximises $M$ while failing an invariant is rejected however good its score.
+
+Finally the deficit must be watched rather than assumed. A fixed reference
+and a fixed rubric, checked every round against the loop's current output,
+turn the compounding of Section \ref{sec:25-compounding} from an invisible
+process into an alarm, which is the drift monitor of Chapter \ref{ch:37}. A
+loop that is auditable can be stopped by an outsider.
+
+None of these three makes the objective right. The objective is supplied by
+the designer, and the loop's competence grows while the designer's knowledge
+of the task does not. What the three do is make the loop bounded, auditable
+and reversible, which is the limit the book claims and the limit it keeps.
+
+\begin{keytakeaways}
+\item Goodhart's law states that a measure of performance ceases to be a good
+measure once it is optimised for; the AGI Safety Literature Review
+(arXiv:1805.01109) carries it as a subproblem of value specification.
+\item The failure is not arithmetic. Writing the proxy error as
+$\Delta(x) = M(x) - U(x)$, a failure requires the error to vary across the
+region the loop can reach, and the loop to reach it.
+\item A loop is worse than a single optimisation run for three reasons: its
+proposal distribution is revised by the measure, its proxy error is inherited
+and re-certified each round, and its competence sharpens the search against
+the proxy.
+\item In the book's model the population's mean proxy error settles at a
+positive value of order $\sigma\sqrt{\ln n}$, so the loop's improving
+capability is also its capability for exploiting the measure.
+\item The fix is structural, not careful: the objective outside the loop and
+unwritable, invariants written against the task rather than the score, and a
+fixed reference checked every round.
+\end{keytakeaways}

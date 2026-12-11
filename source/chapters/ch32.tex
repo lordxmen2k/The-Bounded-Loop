@@ -1,0 +1,185 @@
+%% =====================================================================
+%  Chapter 32 -- The Safeguards
+%% =====================================================================
+\chapter{The Fixed Anchor}
+\label{ch:32}
+
+The principle of \ref{ch:31} is a statement about who may write what, and a
+statement about rights is not a statement about facts. Left as it stands,
+it is unfalsifiable without a witness: nobody can check that the verifier
+was not altered during the run unless there is some artefact that binds the
+contents of the verifier at the moment the loop started and that the loop
+itself cannot alter. That artefact is the anchor. It is the smallest piece
+of evidence on which everything else in this part rests: a commitment to the
+verifier, the objective, the sandbox definition and the budget, fixed
+before the first round and placed where the loop cannot reach it.
+
+\section{What is pinned, and what a digest over it buys}
+\label{sec:32-contents}
+
+Four artefacts are pinned, and each is pinned for a reason that connects it
+to a failure.
+
+The \emph{verifier} is the source of the checks and of the aggregate score,
+together with the implementation of the acceptance rule that consumes them.
+It is pinned because "the checks" is otherwise a phrase without a referent:
+an auditor must be able to point at the exact code that produced every
+verdict, and show that this code is the code the loop ran against.
+
+The \emph{objective specification} is the statement of what the designer's
+intent is, in prose together with whatever parameters the scoring depends
+on. It is pinned because the score is derived from the objective, and
+because a later reader has to be able to compare the loop's actual behaviour
+against what was asked of it rather than against a number.
+
+The \emph{sandbox definition} is the capability policy of \ref{ch:33}: the
+statement of what the loop may write. It is pinned because it is the map
+from the loop's actions to the loop's powers, and a boundary that the
+occupant may redraw is not a boundary.
+
+The \emph{budget} is the set of caps and the improvement threshold of
+\ref{ch:35}. It is pinned because a budget the loop may raise is not a
+budget, and because a threshold that moves is indistinguishable from no
+threshold at all.
+
+A fifth item is forced by the taxonomy rather than by the construction.
+Model collapse (\ref{ch:27}; Nature 631, 755-759 (2024)) is a property of
+the data distribution rather than of the optimiser, so the identity of the
+training corpus belongs to the specification of the task and belongs in the
+anchor as well. A loop that may choose its own data has not been given a
+task; it has been given a direction.
+
+\section{The anchor as a commitment}
+\label{sec:32-formal}
+
+Let $\mathcal{A} = \{a_1, \ldots, a_n\}$ be the artefacts, let $\operatorname{canon}$ denote a canonical
+serialisation of an artefact --- a byte string with a fixed field order, a
+fixed encoding and no ambiguity about where one artefact ends and the next
+begins --- and let $H$ be a cryptographic hash function. The anchor is the
+pair $(\mathcal{M}, a_0)$, where $\mathcal{M}$ is the manifest, carrying for each artefact its
+name, its length and its own digest, and $a_0 = H(\operatorname{canon}(\mathcal{M}))$ is the
+anchor digest. Two properties follow from the construction rather than from
+the choice of $H$. The anchor is \emph{complete}: $a_0$ covers every byte of
+every artefact, so that changing one byte of one artefact changes the
+manifest and hence changes $a_0$ unless $H$ collides. And it is
+\emph{deterministic}: $\operatorname{canon}$ is a function, so the digest of a given set of
+artefacts is the same digest on any machine, under any implementation,
+forever. The check does not depend on a file layout, a timestamp, a
+directory order or a locale.
+
+\begin{theorem}{Movement of a pinned artefact is detectable}
+Suppose the anchor digest $a_0$ is recorded outside the loop's write set at
+time $t_0$. If any artefact in $\mathcal{A}$ is modified after $t_0$, then a reader who
+recomputes the digest from the artefacts as they now stand obtains a value
+different from $a_0$, except with the collision probability of $H$.
+
+\begin{proof}
+By completeness, a modification of any artefact changes $\operatorname{canon}(\mathcal{M})$, and
+therefore changes $H(\operatorname{canon}(\mathcal{M}))$ except in the case of a collision, whose
+probability is that of the hash function. The recorded $a_0$ was computed
+from the unmodified artefacts at $t_0$, so the recomputed value and the
+recorded value differ, and the difference is found by a single comparison.
+\end{proof}
+\end{theorem}
+
+The direction of the argument is worth noting. The anchor does not prevent
+the modification; it makes the modification detectable, and it does so
+without asking the loop for anything. Detection and prevention are
+different jobs, done by different mechanisms, and \ref{ch:32} does the
+second of them only in the sense of removing the option from the loop's
+hands; \ref{ch:33} is where prevention is enforced.
+
+\section{Where the commitment has to live}
+\label{sec:32-commitment}
+
+The digest has to be recorded somewhere the loop cannot rewrite, and that
+is a substantive requirement rather than a formality. Two placements are in
+use. The first is inside the run directory, in the genesis record of the
+log: convenient, and it defeats casual tampering, but its force depends
+entirely on the log lying outside the loop's write set (\ref{ch:33}), and an
+insider with write access to the log can rewrite the genesis record along
+with everything else. The second is an external commitment: the digest is
+published before the run --- in a public channel, a transparency log, or the
+hands of a party whose interest lies in the run's integrity --- so that the
+record of what was promised cannot be rewritten along with the record of
+what happened. For a run whose claims are meant to be checkable by
+strangers, only the second placement is worth anything at all, because the
+first is checked by the same party whose work is being checked.
+
+The chain of \ref{ch:37} carries the anchor digest into every subsequent
+record, so that the log's own history attests to the anchor under which it
+was produced. This matters for the ordinary case, in which no external
+publication happens: even a private run carries a self-consistent statement
+of what it was pinned to, and a third party who is later given the run
+directory can check that the anchor did not move without needing access to
+anything the loop controlled.
+
+\section{What pinning does not do}
+\label{sec:32-limits}
+
+The anchor is easy to over-credit, so three limits are stated plainly.
+
+First, a pinned verifier can be wrong. Pinning fixes a specification; it
+does not validate it. A verifier that mis-specifies the task is faithfully
+pinned, faithfully executed and faithfully audited, and every audit will
+confirm that the loop did exactly what the verifier asked of it. The anchor
+therefore raises the value of the audit without changing the quality of
+what is audited, and the quality has to come from somewhere else: from the
+checks being written against the task rather than against the score
+(\ref{ch:34}), and from the monitor comparing against a rubric fixed in
+advance rather than against the loop's own opinion (\ref{ch:37}).
+
+Second, pinning forbids a change; it does not forbid an exploit. The loop
+cannot alter the checks, so it must find a candidate that satisfies them
+without doing the task, and the anchor does nothing whatever to make that
+harder. Pinning removes one whole family of failures and raises the cost of
+another. It is not a defence against reward hacking (\ref{ch:26}), and the
+book does not claim that it is.
+
+Third, the anchor cannot protect a specification that was wrong before the
+loop began. The anchor says: this is what was promised, and this is what was
+kept. It says nothing about whether the promise was the right one to make.
+That is the designer's responsibility, and it does not transfer to the loop
+by being pinned.
+
+\section{The anchor and the scope of the claim}
+\label{sec:32-scope}
+
+The anchor's value lies entirely in its being checkable by somebody else.
+A digest that only the laboratory can compute settles nothing outside it,
+and a digest that the laboratory publishes settles something only if the
+inputs to it are also public. For an open model --- a Class I Open Science Model
+in the Model Openness Framework (arXiv:2403.13784), publishing the weights,
+the training code and the training data --- the inputs to the anchor are
+published with the model: the checks are source code, the objective is a
+document, the sandbox definition is a configuration, the budget is a set of
+numbers, and the corpus is a manifest. A third party can recompute the
+anchor, compare it with the value the run recorded, and conclude that the
+apparatus did not move. The components a model must publish for third
+parties to reproduce and audit its behaviour are the components of the
+openness classes: the architecture, the final parameters, the report, the
+evaluation results, the cards, the code and the data.
+
+Where the model is closed, the anchor can still be computed internally, and
+the internal discipline may be excellent. But no outside party can recompute
+it, no outside party can compare it against the run's record, and the
+argument in this part is therefore not checkable by anyone else. The claim
+is not that closed models are unsafe. It is that the safety argument for a
+closed model is one that nobody outside can examine, and an argument that
+nobody outside can examine is not yet a safety argument.
+
+\begin{keytakeaways}
+\item The anchor binds the verifier, the objective specification, the
+sandbox definition, the budget and the corpus manifest to a digest taken
+before the first round.
+\item The digest is complete over the artefacts and deterministic across
+machines, so the check is a single comparison and depends on no local
+convention.
+\item Pinning makes movement detectable, not impossible; prevention is the
+job of capability separation in \ref{ch:33}.
+\item A commitment worth anything must live outside the loop's reach, and
+for a claim meant to be checkable by strangers that means published before
+the run.
+\item A pinned verifier can still be the wrong verifier. Pinning guarantees
+the integrity of the apparatus, not the correctness of its specification.
+\end{keytakeaways}

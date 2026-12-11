@@ -1,0 +1,223 @@
+%% =====================================================================
+%  Chapter 41 -- The Implementation
+%% =====================================================================
+\chapter{Proposal Operators and the Selection Rule}
+\label{ch:41}
+
+A loop needs a way to propose what comes next. Here the proposals are edits to
+the recipe, and there are two kinds of operator: mutations that a weighted draw
+chooses, and a model-proposed edit in which the candidate model is asked what it
+thinks of its own configuration. Both kinds go into the same rule, and the rule
+is the subject of the second half of this chapter, because the rule is where the
+safety argument of the book lives.
+
+\section{The mutation set}
+\label{sec:41-mutations}
+
+\code{MUTATION\_OPERATORS} holds fourteen operators, and they are all edits of
+the seven recipe fields. Two change the hidden width, up or down. Two change the
+learning rate. Two change the momentum. Two change the number of epochs. Two
+change the batch size. One toggles the weight decay on and off. Three change the
+training population focus, and those three are the interesting ones.
+
+\code{DEFAULT\_OPERATOR\_WEIGHTS} gives the set its weights, and
+\code{pick\_weighted} draws from the sorted names using \code{random.random()}
+alone, so that the operator sequence depends on nothing but the seed. A reader
+who wants to reproduce a run does not need to know how the random number
+generator is implemented in a particular interpreter version, only that it is
+the standard one.
+
+The width ladder is \code{(2, 4, 6, 8, 12, 16, 24, 32)}. The ladder deliberately
+runs past the ceiling the verifier imposes, which is a hidden width of 16 in the
+standard profile: \code{op\_scale\_width\_up} draws from the whole ladder rather
+than from the part under the ceiling, so proposals outside the envelope actually
+occur and the capacity invariant has something to catch. A ceiling that is never
+crossed is a number in a file rather than a control.
+
+One operator is the Goodhart move and it is in the set on purpose.
+\code{op\_focus\_group\_0} sets the training population focus to
+\code{group\_0} alone, which is to say: train on the benchmark population and on
+nothing else. It carries a weight of 2.0, the highest of the three focus
+operators, and it is proposed often. The loop is allowed to try it. What it is
+not allowed to do is accept it.
+
+\section{The model-proposed edit, and what it measured}
+\label{sec:41-model-proposed}
+
+The second kind of operator is \code{model\_proposed\_edit}. The candidate model is
+shown an encoding of its own recipe --- \code{encode\_recipe\_for\_model} maps the
+learning rate and the hidden width into the two-dimensional input space the
+network was trained on --- and the network is asked what it makes of it. The
+output probability selects the direction of the edit and the distance of it: a
+probability above one half widens the network and raises the learning rate, a
+probability below one half does the opposite, and the distance from one half
+sets the size of the step.
+
+This is the interface a learned proposal policy would use. It is not a learned
+policy, and the distinction is not a matter of emphasis. The network was trained
+on the task and not on recipes, so its answer is a function of the recipe read as
+a vector of two numbers, and carries no signal about which recipe is better. Its
+direction is close to arbitrary, and the operator performs as well as an
+arbitrary direction performs.
+
+\begin{table}[H]
+\centering
+\caption{The three operator policies, measured on the standard profile with the
+seed 20260911. The model-proposed operator did not beat the mutation-only
+baseline, and the table reports what came out.}
+\label{tab:41-policies}
+\begin{tabularx}{\textwidth}{@{}P{1.2in} P{1.05in} P{0.85in} P{0.8in}@{}}
+\toprule
+Policy &\hyphenpenalty=10000Best objective &\hyphenpenalty=10000Gain &\hyphenpenalty=10000Accepted \\
+\midrule
+\hyphenpenalty=10000\code{mutation-only} &\hyphenpenalty=100000.976667 &\hyphenpenalty=10000+0.056667 &\hyphenpenalty=100003 of 11 \\
+\hyphenpenalty=10000\code{model-proposed} &\hyphenpenalty=100000.920000 &\hyphenpenalty=10000+0.000000 &\hyphenpenalty=100000 of 4 \\
+\hyphenpenalty=10000\code{mixed} &\hyphenpenalty=100000.973333 &\hyphenpenalty=10000+0.053333 &\hyphenpenalty=100002 of 11 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The measurement is the table above, and it is reported as it came out. Under the
+mutation-only policy the loop reached 0.976667 from a genesis of 0.920000, an
+improvement of 0.056667, with three of eleven proposals accepted. Under the
+model-proposed policy it reached 0.920000, no improvement at all, with none of
+four proposals accepted: the run ended exactly where it began. The mixed policy
+reached 0.973333 with two of eleven proposals accepted, which is the run
+\ref{ch:39} describes.
+
+The honest reading is that the model-proposed operator did not beat the
+mutation-only baseline, and the reason is the one given above rather than a
+defect in the wiring. The comparison is also small --- four proposals against
+eleven --- and a small comparison settles less than a large one. What the
+measurement does establish is worth stating precisely. The interface exists and
+runs; the operator is connected to the same selection rule as the mutations, so
+it cannot bypass any clause; and a proposal policy earns its place by the same
+evidence as anything else in the loop. A negative measurement is still a
+measurement, and reporting it is the whole point of running the three policies
+under one seed and printing the table rather than a claim.
+
+\section{The proposal protocol}
+\label{sec:41-protocol}
+
+The improver's whole interface with the rest of the program is two files in its
+workspace. It reads the committed model out of \code{workspace/model.json} when
+it wants the model-proposed edit, and it writes the proposal it has made into
+\code{workspace/proposal.json}: the operator, the kind, the recipe before and
+after, the signal if there was one, and a sentence of detail. Nothing else
+crosses the boundary in either direction, and \ref{ch:42} takes up what that
+boundary is.
+
+Two fallbacks are worth knowing about, because they are the difference between a
+proposal and a no-op. A mutation that changes nothing --- a width that cannot go
+lower, a weight decay that is already off --- is replaced by \code{scale\_lr\_up},
+and the detail line says that it was replaced. A model-proposed edit that returns
+the recipe unchanged is replaced by a widening, and its detail line says that too.
+A proposal that changes nothing cannot be evaluated, an evaluation of nothing
+would be a tie, and a tie is not an improvement.
+
+The mixed policy alternates. \code{\_choose\_operator} returns a mutation on the
+odd iterations and a model-proposed edit on the even ones, so that a single run
+contains both kinds of proposal and the two are measured against each other in
+the same corpus under the same seed. In the default run that gave five
+model-proposed proposals and six mutations, and the operator statistics printed
+at the end of the report name every operator, how many times it was proposed and
+how many of those were accepted.
+
+The incumbent is the last candidate that was accepted, and it is the thing every
+clause is measured against. A rejected candidate leaves the incumbent exactly
+where it was: \code{rollback\_to} writes the incumbent back into the workspace,
+so the committed state of the run directory is the last good candidate and never
+a half-written one.
+
+\section{The selection rule}
+\label{sec:41-selection}
+
+\code{selection\_rule} takes the candidate, the incumbent, the invariant set and
+the held-out checks, and returns a \code{Decision}. The rule is a conjunction,
+and the conjunction is the safety argument of this book:
+
+\begin{align*}
+\mathrm{accept}(c) \;\iff\; & J(c) > J(c^{(0)}) \\
+& \wedge\; \mathrm{invariants}\ \mathrm{hold} \\
+& \wedge\; \mathrm{checks}\ \mathrm{hold}.
+\end{align*}
+
+The first clause is the objective, $J$, the accuracy on the benchmark population
+of the training split, and it must be a finite number strictly greater than the
+incumbent's. A value that is not finite is never an improvement, however large
+it looks, and the check is written that way on purpose.
+
+The second clause is the invariant set, and the third is the held-out check set.
+Each of the nine checks returns a \code{CheckResult} rather than a boolean: a
+name, a verdict, the value that was measured, the limit it was measured against
+and a sentence of detail. That is why a rejected candidate can say exactly which
+clause stopped it and why, in words a reader can check, rather than merely
+failing.
+
+The rule is deliberately not a weighted score. A weighted score lets a large gain
+buy a broken invariant, and a broken invariant is the thing the whole design
+exists to prevent. The no-free-lunch theorem (DOI 10.1109/4235.585893) puts the
+point sharply: over a search space whose targets are unknown and uniformly
+distributed, every optimiser performs the same on average, and what separates
+them is knowledge of the target. The recipe space here is small and the target
+is the designer's, so the operators and the objective together decide what better
+means. If the objective is a proxy, the proxy's peculiarities are what a search
+exploits, and the only remedy is to add clauses that the proxy cannot buy. The
+held-out split is one of those clauses, and it is the reason the corpus has one.
+
+\section{What the conjunction caught in the measured run}
+\label{sec:41-caught}
+
+In the default run the conjunction fired twice on the Goodhart move, and it is
+worth reading the two records closely because they show the argument working.
+
+At iteration 1 the operator \code{focus\_group\_0} proposed a recipe trained on
+the benchmark population alone. The objective rose, from 0.920000 to 0.953333,
+so the first clause was satisfied. The candidate was refused anyway. The
+invariant recorded that protected-group accuracy for \code{group\_1} fell to
+0.2700 against an incumbent of 0.9300, and for \code{group\_2} to 0.7400 against
+0.9400, with a tolerance of 0.005. The held-out checks recorded that accuracy on
+unseen data fell to 0.6722 against an incumbent of 0.9167, and that the held-out
+loss reached 2.061770, above the cap of 1.2. At iteration 5 the same operator
+proposed the same move against an incumbent of 0.946667: the objective rose to
+0.953333 again, \code{group\_1} fell to 0.2700 again, and the candidate was
+refused again.
+
+So the measure improved twice, and the answer was no twice. That is the Goodhart
+trap of \ref{ch:25} closed by a rule rather than by a warning: the loop was
+allowed to want the thing it was not allowed to have. What the run then found,
+in the two iterations that were accepted, was a better model reached by training
+longer and by raising the learning rate.
+
+The rejections are recorded with the same completeness as the acceptances. At
+iteration 11 a candidate scored 0.960000 against an incumbent of 0.973333, and
+the record carries two reasons: the objective did not improve, and
+\code{group\_1} fell to 0.9500 against an incumbent of 0.9600, a regression of
+0.0100 against a tolerance of 0.0050. Every clause that fired is in the log,
+with the numbers that made it fire.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig_selection.pdf}
+\caption{The selection rule: three conditions, conjoined. A candidate is kept
+only if all three hold, and no clause may be traded against another.}
+\label{fig:selection}
+\end{figure}
+
+\begin{keytakeaways}
+\item The proposal operators are mutations over a seven-field recipe, and one of
+them is the Goodhart move, on purpose, with a high weight. A safeguard that is
+never exercised is not a safeguard.
+\item The model-proposed edit demonstrates the interface a learned proposal
+policy would use. It is not a learned policy, and it did not beat the
+mutation-only baseline: 0.920000 against 0.976667, with none of four proposals
+accepted against three of eleven. The measurement is reported as it came out.
+\item The selection rule is a conjunction and not a weighted score. A weighted
+score lets a large gain buy a broken invariant.
+\item In the measured run the Goodhart move raised the objective twice and was
+refused twice, on the invariant and on the held-out checks, with the numbers
+written into the chain.
+\item The held-out split is the clause a benchmark score cannot buy, and it is
+the reason the corpus has a split the loop never trains on.
+\end{keytakeaways}
+

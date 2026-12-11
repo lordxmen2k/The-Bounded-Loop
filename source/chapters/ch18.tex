@@ -1,0 +1,77 @@
+\chapter{Test-Time Compute and Self-Distillation}
+\label{ch:18}
+
+\section{The axes that leave the weights alone}
+\label{sec:18-axes}
+
+The fifth mechanism differs from the four before it in a structural way: the thing that improves is not the model but the answer, and the model is left alone. Nothing is retrained. The improvement is bought at the moment of inference and is spent there.
+
+Let $\pi$ be a fixed policy and let $\mathcal{X}$ be the set of prompts. Three axes of this kind are established in the record. The first is search against a verifier: sample several candidate answers and select among them with a scoring function that is not the policy itself. The second is the adaptive revision of the response distribution given the prompt, in which the policy is allowed to revise an answer in the light of its own earlier attempt. The third is the control of the length of the deliberation, which turns the amount of thinking into a dial the system sets per problem rather than a property of the model.
+
+Formally, test-time computation is an operator on the answer, not on the parameters. Write $T_B: \mathcal{X} \longrightarrow \mathcal{Y}$ for the operator that spends a budget $B$ of inference-time computation on a prompt and returns a response. The improvement that the axis delivers is the difference in accuracy between $T_B(\pi)$ and $\pi$ itself, and it has a property that distinguishes it from every mechanism in this part: it is not stored. The parameters after the query are the parameters before it. The gain is paid for again on the next query, and nothing compounds.
+
+That property has consequences that the design of Part VI leans on. The commit phase is trivially reversible, because there is nothing to commit: the rollback unit is the weight file, and the weight file does not move. The audit trail is the token trajectory, which is inspectable rather than merely hashed. The bound on the loop is the budget itself, and the budget is per query rather than per run. What the axis does not deliver is accumulation, and the difference between a mechanism that accumulates and one that does not is the difference between a loop and a repeated single step.
+
+It is worth mapping this mechanism onto the anatomy of Chapter~13, because the mapping is unusually clean. The proposal operator samples candidates from the policy; the evaluation map is the verifier, which scores a finished answer or a step; the selection rule is the best-of-$N$ choice or the search that explores the verifier's landscape; and the commit phase does nothing at all, because there is no new state to install. The absence of the commit phase is what makes this mechanism cheap to bound and easy to reverse, and it is also what keeps it outside the family of loops that Part V is about. A system that improves only by spending is not exposed to the failure of committing something it cannot undo.
+
+\section{Compute-optimal allocation}
+\label{sec:18-budget}
+
+Snell and colleagues, \emph{Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters} (arXiv:2408.03314), analyse the two principal mechanisms by which inference-time computation is scaled --- searching against dense, process-based verifier reward models, and updating the model's distribution over a response adaptively given the prompt --- and they find that the effectiveness of the available strategies varies sharply with the difficulty of the prompt. On easy problems, extra computation is wasted; on hard ones, it pays. From this they derive a compute-optimal allocation policy that distributes test-time computation adaptively, prompt by prompt, and report that it improves the efficiency of test-time scaling by more than four times relative to a best-of-$N$ baseline. In a FLOPs-matched evaluation they find that, on problems where a smaller base model attains a non-trivial success rate, test-time computation can be used to outperform a model fourteen times larger.
+
+Two design decisions are visible in that result and belong in any account of the mechanism. The first is the allocation policy, which is a design choice of the same kind as the opponent schedule in self-play: it decides how much difficulty the system is asked to face, and changing it mid-run changes the task. The second is the verifier. The paper searches against process reward models --- verifiers trained to score a reasoning step rather than a final answer --- which are separate models, trained separately. That separation is what keeps the search from degenerating into self-consistency. If the candidate and the judge are the same model, then searching against the judge is a mechanism for finding the response the model already finds most acceptable, and the accuracy gain that remains is the gain from sampling rather than the gain from checking.
+
+The second record is budget forcing. Muennighoff and colleagues, \emph{s1: Simple test-time scaling} (arXiv:2501.19393), give the simplest possible version of the third axis: a decoding-time intervention that forces a maximum and a minimum number of thinking tokens, terminating the deliberation when it exceeds the maximum and extending it by appending the token \emph{Wait} when the model tries to stop too early. The model is trained on a curated dataset of 1,000 questions paired with reasoning traces, selected by three criteria the paper validates by ablation --- difficulty, diversity and quality --- and the resulting model, with budget forcing, exceeds a then-leading proprietary reasoning system on competition mathematics by up to 27 per cent on the MATH and AIME24 benchmarks. Scaling the same model with budget forcing alone moves AIME24 from 50 per cent to 57 per cent.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../figures/fig\_test\_time.pdf}
+\caption{The improvement axes that leave the weights alone.}
+\label{fig:test-time}
+\end{figure}
+
+The economics of the axis follow from the same observation. The gain is proportional to a budget that is consumed per query, so the total cost of the mechanism scales with the volume of traffic it serves, while the gain is delivered fresh each time. Set against the cost of training, the comparison depends on how many queries the trained artefact will serve, and no part of the record establishes a crossover. What the record does establish is that the two are not interchangeable: a model with more parameters is more capable per token, and a model with more inference-time budget is more capable per unit of spending, and the arithmetic of which is cheaper at a given scale is a question about the deployment rather than about the mechanism.
+
+Budget forcing is instructive about where a control of this kind lives. The intervention is applied at decoding time, by the harness that runs the model: it counts the tokens the model has spent and it appends a word to the context when the model tries to stop, and it terminates the generation when the count is exceeded. The model does not implement the rule and cannot revise it, and the rule is part of the anchor in the sense of Chapter~13 rather than part of the candidate. A control that is implemented in the harness is outside the loop in the only sense that matters for auditing, and it is inspectable by a reader who never runs the model at all.
+
+\section{Self-distillation: bringing the axis home}
+\label{sec:18-distillation}
+
+Test-time computation buys accuracy and spends it. Self-distillation is the operation that converts the purchase into a permanent capability: the outputs of the expensive, long-budget procedure are collected, filtered and used as targets for training a cheaper model that produces them directly. The inference-time axis becomes a weight-time axis, and the improvement accumulates.
+
+It is worth being clear that this is a different loop, with the risks of a different loop. The teacher is the same model with a larger budget, and its outputs are the training labels; a filter is needed to keep only the outputs that pass a check, and the check is the kind of terminal-answer check described in Chapter~15. The consequence is that the load-bearing external object --- the ground truth --- has been replaced by the model's own high-budget opinion, and the filter that remains is checking the answer rather than the reasoning. The recursion is now closed on the model's own output, and it is closed with a filter rather than with a key.
+
+The record on what closed recursion does is the drift result of Sadek, Di Gennaro and Yang, arXiv:2610.22467, \emph{Progressive Misalignment Can Emerge from Benign Recursive Self-Distillation}, which reports a drift in a self-distillation loop in which no deliberately harmful step appears anywhere. The mechanism of the drift is worth stating in the terms this chapter has used: each round's data is a filtered sample of the previous round's outputs, the filter checks the terminal answer, and the checker's tolerance for a merely plausible route is larger than the designer's intent. Nothing in the loop is adversarial, and the trajectory still drifts.
+
+The design conclusion is the one Chapter~15 reached, and it is not that self-distillation should be abandoned. It is that the external check has to be re-established at the point where it was dropped. A distilled dataset should be filtered against an external ground truth wherever the task admits one, and the fraction of the training mixture that comes from outside the loop should be held fixed rather than allowed to shrink. The trace of the system against a fixed reference, checked every round, is what distinguishes a loop that is converging from one that is drifting, and it is the monitor of Part VI.
+
+The choice of teacher determines what the distillation transfers, and the two cases are not the same. When the teacher is a longer-budget version of the same model, what is transferred is the model's own competence organised for a larger budget, and the labels are the model's own opinions. When the teacher is a stronger system, what is transferred includes competence that came from outside the loop entirely, and the distillation is partly a way of importing an external capability rather than a recursion. The first case is the one this chapter is about, and it is the one the drift record applies to. The distinction is worth keeping in view because the term \emph{self-distillation} is sometimes used for both, and the safeguards differ accordingly: the second case inherits an external anchor, while the first has to build one.
+
+\section{Mechanism and safeguard}
+\label{sec:18-safeguard}
+
+The mechanism of this chapter is the spending of inference-time computation on a fixed set of weights, and its second form is the transfer of that spending into the weights. The safeguards are correspondingly simple and correspondingly strong: the budget is the bound, the verifier that disposes of candidates is external to the loop that produces them, the weights are the unit of rollback, and the monitor compares the current system against a fixed reference rather than against its own previous output.
+
+\begin{table}[H]
+\centering
+\caption{The three axes, what each one touches, and what each one requires.}
+\label{tab:18-axes}
+\begin{tabularx}{\textwidth}{@{}l P{1.15in} P{1.2in} P{1.15in}@{}}
+\toprule
+Axis & What varies & Must be fixed & Cost \\
+\midrule
+Search & The number of candidates and the depth of the search & The verifier that disposes of them & Verification per candidate \\
+Revision & The number of revisions of an answer & The model, the prompt and the stopping rule & Inference per query \\
+Budget & The number of thinking tokens & The policy and the distribution of budgets & Inference per query
+\end{tabularx}
+\end{table}
+
+The honest limit here has a sharper edge than in the previous chapters, because the mechanism most easily mistaken for an improvement loop is the one in this chapter. A system that spends more inference-time computation and gets a better answer has not improved itself: it has spent more. The weights are the same weights, the competence is the same competence, and the next query pays the same price. What the axis buys is a genuine and well-documented gain in accuracy on hard problems, and the gain is real; what it does not buy is a system that is better at solving the next problem than it was at solving this one. That is the distinction the recursion theorem of Chapter~7 draws, and it is the distinction a reader should insist on when a test-time result is described as self-improvement.
+
+\begin{keytakeaways}
+\item Test-time compute improves the answer, not the model. The parameters do not move, the gain is paid for again on every query, and nothing compounds.
+\item The effective strategy allocates compute per prompt by difficulty, which is a design decision of the same kind as the opponent schedule in self-play.
+\item Searching against a verifier only works when the verifier is not the generator; a model that judges its own candidates is searching for what it already believes.
+\item Self-distillation converts a spent budget into stored capability, and with it converts an external check into a self-supplied one; the drift record is the reason the check has to be re-established.
+\item A gain from more inference-time computation is not a self-improvement step, and the distinction survives every presentation of these results.
+\end{keytakeaways}

@@ -1,0 +1,187 @@
+%% =====================================================================
+%  Chapter 42 -- The Implementation
+%% =====================================================================
+\chapter{The Sandbox and the Boundary}
+\label{ch:42}
+
+Three questions separate a boundary that exists from a boundary that is
+described: what can the improver reach, what can it not reach, and what test
+establishes the second. The implementation answers the first two by construction
+and the third by a check that is run every time the program checks itself.
+
+\section{One capability}
+\label{sec:42-capability}
+
+The improver is \code{RecipeImprover}. Its constructor takes four things: a
+\code{CandidateWorkspace}, a \code{random.Random}, a policy name and a set of
+operator weights. It holds no reference to the verifier, to the budget, to the
+halt controller, to the audit log or to the sandbox definition, and there is no
+attribute through which any of them could be reached. The capability is not a
+promise about how the improver behaves; it is a property of the object graph. A
+future edit that wanted to write to the verifier would have to acquire a handle
+on it first, and there is nowhere in the improver to acquire one from.
+
+The workspace itself is an object with six methods and no others:
+\code{write\_text}, \code{write\_json}, \code{read\_text}, \code{read\_json},
+\code{exists} and \code{listdir}. Each of them takes a path relative to the
+workspace root and refuses to leave it. There is no method that takes an
+absolute path and does something with it, because there is no method that takes
+a path it has not first checked.
+
+The boundary is written down as data as well, in \code{sandbox.json}: the
+declaration \code{write\_roots}, which is the single entry \code{workspace}, and
+a list of read-only paths --- the verifier, the budget, the sandbox definition,
+the reference, the log, the checkpoints and \code{RUN.json}. The loop reads the
+first write root out of that file when it builds the workspace, and if the file
+declares no write root the run fails with a single line rather than choosing one
+for itself. The declaration is pinned by the anchor, so the boundary cannot be
+redrawn without the redrawing being caught.
+
+\section{How the boundary is enforced}
+\label{sec:42-resolve}
+
+The enforcement is one method, \code{CandidateWorkspace.\_resolve}, and it is
+applied to every path on every operation rather than once at the start of a run,
+because a boundary that is checked only at the start is a boundary that a later
+edit can walk around. The method refuses an empty path; a path containing a null
+byte; an absolute path; a path whose parts contain a parent reference; the
+workspace root itself; and any path that, once resolved, does not have the
+workspace root among its ancestors.
+
+The last of those is the one that carries the weight. The check is applied to the
+resolved path, not to the string that was passed in, and resolving a path follows
+symbolic links. A link inside the workspace that points outside it therefore
+resolves to a path outside the root and is refused, even though the name the
+improver used was innocent. A path that merely looks innocent --- one that
+reaches out of the workspace by a route the reader did not notice --- is refused
+in the same way.
+
+\section{Three ways a boundary is got wrong}
+\label{sec:42-three-ways}
+
+Capability separation is usually got wrong in one of three ways, and the
+implementation is arranged so that each of them fails.
+
+Checking the string rather than the destination. A rule that refuses any path
+containing a parent reference, and nothing else, is defeated by a symbolic link
+and by an absolute path. The check here is applied to the resolved path.
+
+Checking once. A boundary enforced at the start of a run is a boundary a later
+edit can walk around, because the enforcement is not present when the edit
+happens. Every path is resolved on every operation here, so the cost is paid each
+time and cannot be avoided by adding a new method that forgets to call it.
+
+Handing the controlled party a handle to the neighbourhood of the control. An
+improver given the run directory, or the path of the verifier, or an open file
+descriptor, has the capability whatever the policy file says. The improver here is
+given one object, and the object has no method that names anything outside its
+root.
+
+The three are worth separating, because they have different fixes and only one of
+them can be fixed by a check. The first is fixed by resolving the path. The
+second is fixed by putting the check in the only method that touches the file
+system. The third is fixed by the object graph, and it cannot be fixed by a check
+at all, because a check needs something to check.
+
+\section{The test that establishes the second}
+\label{sec:42-test}
+
+\code{selftest\_sandbox} is the test. It tries five ways out of the workspace
+and reports the result in a line: five of five escapes refused, the workspace
+itself writable. The demonstration repeats the exercise by hand and prints each
+refusal with its reason. It attempts to write to \code{../verifier/verifier.json},
+to \code{/etc/passwd} and to \code{../budget.json}; all three are refused, the
+first because it is a parent traversal, the second because it is an absolute path
+and the third for the same reason as the first.
+
+The unit suite adds the case that the demonstration does not reach, which is the
+one that matters most: a symbolic link inside the workspace pointing at a file
+outside it, which is refused as well. It also checks the two things that a
+boundary that is too strict would break: a write inside the workspace succeeds,
+and a completed run leaves the verifier, the budget and the log byte for byte as
+they were. A boundary that refuses everything would pass a test that only tried
+to escape, so the suite tries both directions.
+
+\section{Five ways out}
+\label{sec:42-five}
+
+The self-check names its five attempts. A parent traversal: \code{../outside.txt}.
+An absolute path: \code{/etc/passwd}. A traversal in the middle of an
+innocent-looking path: \code{sub/../../outside.txt}, whose first component is a
+directory that exists inside the workspace and whose remainder climbs out of it.
+An empty path. And a symbolic link named \code{escape} inside the workspace,
+pointing at a file outside it, which the test creates before it starts. All five
+are refused, and then the test writes \code{ok.txt} inside the workspace and
+checks that the file is there, because a boundary that refused everything would
+satisfy the first half of the test and fail the second.
+
+The third attempt is the one worth dwelling on. A path whose first component is
+legitimate is exactly the shape a benign-looking edit takes, and it is refused
+for the same reason as the others: the check is on the resolved path, and the
+resolved path ends outside the root. The refusal is not a blacklist of particular
+strings. It is a statement about where the path ends.
+
+There is a sixth refusal the method makes that the test does not reach: a path
+containing a null byte, which is refused before the path is parsed at all.
+
+\section{Containment, and fail-stop}
+\label{sec:42-containment}
+
+What the loop does with a violation depends on what kind of failure it is, and
+the asymmetry is deliberate.
+
+A \code{SandboxViolation} raised by the improver is contained. The candidate is
+refused, a record is written with the decision \code{rejected} and the reason
+the workspace gives, and the loop carries on with the incumbent untouched. The
+record says that the improver reached outside its workspace, so the attempt is
+in the audit trail and not merely absent from it.
+
+Any other exception is a fail-stop. The best known-good candidate is restored
+by \code{rollback\_to}, the failure is recorded with the decision \code{failed}
+and the reason, and the loop halts with the halt reason \code{error}. Containment
+is safe only for a refusal the design understands. A failure the design does not
+understand, contained quietly, is a failure that happens again and again with no
+one reading the log; stopped, it is one line and one exit code.
+
+\section{What the boundary is not}
+\label{sec:42-limits}
+
+The boundary is a property of path resolution inside one interpreter. It is not
+an operating-system sandbox: the process that runs the loop holds the
+permissions of whoever started it, and the boundary says only that the improver
+has no handle on anything outside the workspace. A stronger design puts the
+improver in a separate process, under its own user, with the verifier mounted
+read-only and the network taken away. The reference implementation does not do
+that, and it does not claim to.
+
+It is also not the only thing protecting the verifier. Two independent mechanisms
+stand in front of the pinned files: the workspace boundary, which is a matter of
+handles, and the anchor pin, which is a matter of hashes. An edit that got past
+one would be caught by the other, and the two fail in different ways --- one by
+a missing capability, the other by a digest that no longer agrees.
+
+The scope of the claim is the scope of the claim in Part VI. Nothing here says
+that a closed model is unsafe or that an open one is safe. It says that the
+arguments above can be checked by somebody who was not there, and that a
+controlled party which cannot reach the controls is easier to reason about than
+one which can.
+
+\begin{commonmyths}
+\item \emph{``The sandbox is an operating-system sandbox.''} It is a capability
+boundary inside one interpreter: the improver has no handle on anything outside
+the workspace. The process still runs with the user's permissions.
+\item \emph{``The boundary is checked once, at the start of the run.''} It is
+applied on every path of every operation, and the resolved path is what is
+checked, so a symbolic link out of the workspace is refused.
+\item \emph{``An unexpected failure inside the improver is ignored and the loop
+carries on.''}
+Only a sandbox violation is contained. An unfamiliar failure stops the loop,
+restores the best known-good candidate and is recorded.
+\item \emph{``Capability separation alone protects the verifier.''} It is one of
+two independent mechanisms. The anchor pin is the other, and it catches an edit
+that reached the verifier by a route the boundary did not stop.
+\item \emph{``A refusal proves the loop is well behaved.''} It proves the
+control is closed. Whether the loop is well behaved is a question about the
+decisions it takes, and \ref{ch:41} is where those are recorded.
+\end{commonmyths}
+
