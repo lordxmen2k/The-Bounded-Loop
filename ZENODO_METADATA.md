@@ -67,13 +67,13 @@ results is closed by a correction and held closed by a regression test.
 
 1. artificial intelligence
 2. machine learning
-3. self-improvement
-4. model evaluation
-5. reproducibility
-6. AI safety
-7. model alignment
-8. software supply chain
-9. computer security
+3. foundation models
+4. self-improvement
+5. model evaluation
+6. reproducibility
+7. AI safety
+8. model alignment
+9. model governance
 10. open science
 
 ### Ten specific to this book
