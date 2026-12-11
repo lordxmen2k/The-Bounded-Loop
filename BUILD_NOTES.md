@@ -19,6 +19,22 @@ text, which can repaginate the book, which changes the count. The number is
 read, injected and re-read until it stops moving, and the build fails loudly
 if it will not settle.
 
+## Reproducibility
+
+The build is reproducible. `SOURCE_DATE_EPOCH` is pinned to the book's facts
+date and `FORCE_SOURCE_DATE` is set, so xelatex writes a fixed creation
+date; `build/make_figures.py` sets the same epoch, so matplotlib stamps the
+same date into every figure it writes. Two consecutive builds produce a
+byte-for-byte identical PDF, and a rebuild leaves the repository clean rather
+than dirty with timestamps that changed for no reason.
+
+```
+$ ./build.sh && md5sum output/The-Bounded-Loop.pdf
+9b7a2e2f615332ba3afe3f01302801d8  output/The-Bounded-Loop.pdf
+$ ./build.sh && md5sum output/The-Bounded-Loop.pdf
+9b7a2e2f615332ba3afe3f01302801d8  output/The-Bounded-Loop.pdf
+```
+
 ## The identity file
 
 `source/identity.tex` holds the standing identity: the title, the subtitle,

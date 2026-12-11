@@ -36,6 +36,14 @@ PY
 python3 build/make_figures.py >/dev/null || echo "WARNING: make_figures.py failed"
 
 # 2. typeset
+#
+# The build is reproducible: SOURCE_DATE_EPOCH is pinned to the book's facts
+# date and FORCE_SOURCE_DATE is set, so xelatex writes a fixed creation date
+# and the PDF comes out byte-for-byte the same on every run. A reader who
+# clones the repository and rebuilds gets the same bytes.
+SOURCE_DATE_EPOCH=1796958000
+FORCE_SOURCE_DATE=1
+export SOURCE_DATE_EPOCH FORCE_SOURCE_DATE
 cd "$SRC"
 # -file-line-error names the file and the line of every error, which is the
 # only practical way to find a malformed table among forty chapters.

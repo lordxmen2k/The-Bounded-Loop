@@ -17,8 +17,15 @@ Run:  python3 build/make_figures.py
 """
 
 import math
+import os
 import pathlib
 import sys
+
+# The figures are reproducible: matplotlib stamps a creation date into every
+# PDF it writes, and without a fixed epoch the byte content of a figure
+# changes on every run, so a rebuild leaves the repository dirty for no
+# reason. The epoch is the book's own facts date.
+os.environ.setdefault("SOURCE_DATE_EPOCH", "1796958000")
 
 import matplotlib
 matplotlib.use("Agg")
